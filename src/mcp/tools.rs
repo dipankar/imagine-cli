@@ -88,3 +88,15 @@ pub struct HistoryParams {
     /// Filter by model name substring
     pub model: Option<String>,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ExamplesParams {
+    /// Model family: "flux", "gemini", "gpt", "seedream", "riverflow" (omit for summary of all families)
+    pub family: Option<String>,
+    /// Filter by tag (e.g., "portrait", "photorealistic", "nature")
+    pub tag: Option<String>,
+    /// Filter by category (e.g., "photography", "illustration", "typography")
+    pub category: Option<String>,
+    /// Return one random example from the filtered set
+    pub random: Option<bool>,
+}

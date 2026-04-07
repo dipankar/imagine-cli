@@ -196,6 +196,30 @@ impl ImagineServer {
         }
         runner::run_imagine_owned(&args).await
     }
+
+    #[tool(
+        name = "imagine_examples",
+        description = "Browse curated prompt examples by model family. Shows proven prompts with source URLs from official docs, Reddit, and community galleries. Use to find high-quality prompts before generating."
+    )]
+    async fn examples(
+        &self,
+        Parameters(params): Parameters<ExamplesParams>,
+    ) -> Result<CallToolResult, rmcp::ErrorData> {
+        let mut args = vec!["examples".to_string()];
+        if let Some(ref family) = params.family {
+            args.push(family.clone());
+        }
+        if let Some(ref tag) = params.tag {
+            args.push(format!("--tag={tag}"));
+        }
+        if let Some(ref cat) = params.category {
+            args.push(format!("--category={cat}"));
+        }
+        if params.random.unwrap_or(false) {
+            args.push("--random".to_string());
+        }
+        runner::run_imagine_owned(&args).await
+    }
 }
 
 #[tool_handler(router = self.tool_router)]

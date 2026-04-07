@@ -95,6 +95,28 @@ Default VLM model is `google/gemini-2.5-flash` if `--model` is omitted.
 
 `0.5K` (thumbnail), `1K` (default/web), `2K` (high quality), `4K` (print/large)
 
+## Prompt Examples
+
+Before writing a prompt from scratch, check curated examples with proven results and source URLs:
+
+```bash
+# Browse all model families and their example counts
+imagine examples
+
+# Get examples for a specific model family
+imagine examples flux
+imagine examples gemini
+
+# Filter by category or tag
+imagine examples --category portrait
+imagine examples --tag photorealistic
+
+# Get a random example for inspiration
+imagine examples flux --random
+```
+
+Each example includes the prompt text, recommended model and settings, and the source URL where it was validated.
+
 ## Prompt Tips
 
 - Be specific: style, composition, lighting, colors, mood

@@ -141,6 +141,24 @@ async fn run(cli: Cli) -> errors::Result<()> {
             )
             .await?;
         }
+        Commands::Examples {
+            family,
+            tag,
+            category,
+            random,
+            refresh,
+        } => {
+            if refresh {
+                commands::examples::refresh()?;
+            } else {
+                commands::examples::run(
+                    family.as_deref(),
+                    tag.as_deref(),
+                    category.as_deref(),
+                    random,
+                )?;
+            }
+        }
         Commands::History {
             action,
             limit,
