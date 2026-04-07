@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "model": "google/gemini-3.1-flash-image-preview",
+  "prompt": "A sleek, modern dark-themed GitHub repository header banner. The word \"imagine\" is displayed prominently in large, elegant sans-serif lowercase typography on the left side. On the right side, there is a stylized abstract visualization showing the concept of AI image generation: geometric shapes transforming into photorealistic elements like mountains, flowers, and a portrait, connected by glowing neural network lines and nodes. Color palette: deep navy/charcoal background with electric blue, violet, and subtle warm gold accents. Clean, professional, tech-forward aesthetic. No other text.",
+  "output_path": "/home/dipankar/Code/imagine-api/assets/header.png",
+  "file_size_bytes": 2804308,
+  "aspect_ratio": "16:9",
+  "image_size": "2K",
+  "generation_id": "gen-1775557526-cB9ufTDHdn9cAl2qFZxP",
+  "usage": {
+    "prompt_tokens": 113,
+    "completion_tokens": 2113,
+    "total_tokens": 2226
+  },
+  "generation_time_ms": 32723,
+  "was_edit": false
+}
