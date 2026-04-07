@@ -1,10 +1,24 @@
-![imagine - AI Image Generation CLI](assets/header.png)
+![imagine](assets/header.png)
 
 # imagine
 
-Image generation CLI for AI agents, powered by [OpenRouter](https://openrouter.ai/).
+**Give your AI agent the ability to see and create.**
 
-`imagine` is designed to be used by AI agents (Claude Code, Codex, etc.) as a tool for image generation and editing. It outputs JSON by default, provides rich model metadata and cost estimates, and supports the full range of OpenRouter image models.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Powered by OpenRouter](https://img.shields.io/badge/Powered%20by-OpenRouter-8B5CF6.svg)](https://openrouter.ai/)
+[![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
+[![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io/)
+
+A CLI toolkit for AI agents to generate, edit, and analyze images. Supports 15+ image generation models and 138+ vision models through [OpenRouter](https://openrouter.ai/).
+
+---
+
+## Why imagine?
+
+- **Agent-first** -- JSON output by default, structured errors, deterministic exit codes
+- **Cost-aware** -- Estimate costs before generating, track spending over time
+- **See and create** -- Generate images, edit photos, *and* analyze images with VLMs
+- **Integration-ready** -- MCP server, Claude Code skill, or plain CLI
 
 ## Quick Start
 
@@ -15,50 +29,93 @@ cargo build --release
 # Set your API key
 export OPENROUTER_API_KEY="sk-or-..."
 
-# List available image models
-imagine models list
-
-# Get cost estimate before generating
-imagine cost google/gemini-3.1-flash-image-preview --size 2K --aspect-ratio 16:9
-
 # Generate an image
 imagine generate --model google/gemini-3.1-flash-image-preview \
-  --prompt "A serene mountain landscape at dawn" \
-  --aspect-ratio 16:9 --size 2K --output mountain.png
+  --prompt "A watercolor painting of Tokyo at night" \
+  --aspect-ratio 16:9 --size 2K --output tokyo.png
 
-# Edit an existing image
+# Analyze an image with a VLM
+imagine describe --input tokyo.png --prompt "What style is this painting?"
+
+# Edit an image
 imagine edit --model google/gemini-3.1-flash-image-preview \
-  --input mountain.png --prompt "Add northern lights to the sky" \
-  --output mountain_aurora.png
+  --input tokyo.png --prompt "Add cherry blossoms in the foreground" \
+  --output tokyo_spring.png
 ```
+
+## Integration
+
+### MCP Server
+
+Run `imagine` as an MCP tool provider for Claude Desktop, Claude Code, or any MCP client:
+
+```json
+{
+  "mcpServers": {
+    "imagine": {
+      "command": "/path/to/imagine",
+      "args": ["mcp"],
+      "env": { "OPENROUTER_API_KEY": "sk-or-..." }
+    }
+  }
+}
+```
+
+Exposes 9 tools: `imagine_models_list`, `imagine_models_search`, `imagine_models_info`, `imagine_cost`, `imagine_generate`, `imagine_edit`, `imagine_describe`, `imagine_credits`, `imagine_history`.
+
+### Claude Code Skill
+
+```bash
+imagine install-skill
+```
+
+Installs a skill to `~/.claude/skills/imagine/SKILL.md` that teaches Claude Code how to use imagine for image tasks -- model discovery, cost estimation, generation, editing, and vision analysis.
+
+### Direct CLI
+
+All commands output JSON by default. Use `--human` for formatted tables.
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `imagine models list` | List all image generation models with pricing |
-| `imagine models search <query>` | Search models by name/description |
-| `imagine models info <model_id>` | Detailed info about a specific model |
-| `imagine cost <model_id>` | Estimate generation cost |
+| **See** | |
+| `imagine describe` | Analyze/describe an image with a VLM |
+| `imagine models list --type vlm` | List 138+ vision language models |
+| **Create** | |
 | `imagine generate` | Generate an image from a text prompt |
 | `imagine edit` | Edit an existing image with AI |
+| `imagine models list` | List 15+ image generation models |
+| **Plan** | |
+| `imagine cost <model>` | Estimate generation cost before committing |
+| `imagine credits` | Check remaining API credits |
+| `imagine models info <model>` | Model details, pricing, strengths, search keywords |
+| **Track** | |
 | `imagine history` | View past generations |
-| `imagine history last` | Show the last generation |
 | `imagine history stats` | Cost and usage statistics |
+| **Configure** | |
 | `imagine config show` | Show current configuration |
 | `imagine config set <key> <value>` | Set a config value |
-| `imagine config init` | Create default config file |
+| `imagine mcp` | Run as MCP server over stdio |
+| `imagine install-skill` | Install Claude Code skill |
 
-## Output Format
-
-All commands output JSON by default for machine consumption. Use `--human` for formatted output where supported.
+## Model Discovery
 
 ```bash
-# JSON (default, for agents)
-imagine models list
+# Image generation models sorted by price
+imagine models list --sort price
 
-# Human-readable table
-imagine models list --human
+# Vision/analysis models (VLMs)
+imagine models list --type vlm
+
+# Models that support image editing
+imagine models list --capability edit
+
+# Detailed model info with search keywords for benchmarks
+imagine models info google/gemini-3.1-flash-image-preview
+
+# Search by name
+imagine models search flux
 ```
 
 ## Configuration
@@ -67,10 +124,11 @@ Config file: `~/.imagine/config.toml`
 
 ```toml
 [api]
-api_key = "sk-or-..."    # or use OPENROUTER_API_KEY env var
+api_key = "sk-or-..."    # or OPENROUTER_API_KEY env var
 
 [defaults]
 model = "google/gemini-3.1-flash-image-preview"
+vlm_model = "google/gemini-2.5-flash"
 aspect_ratio = "1:1"
 image_size = "1K"
 output_directory = "."
@@ -80,43 +138,21 @@ models_ttl_hours = 24
 max_history_entries = 1000
 ```
 
-Config keys for `imagine config set`: `api_key`, `default_model`, `aspect_ratio`, `image_size`, `output_directory`, `models_ttl_hours`, `max_history_entries`.
-
 ## Supported Models
 
-Query live models with `imagine models list`. Current image generation models on OpenRouter include:
+### Image Generation (15+)
 
-- **Google Gemini** (3.1 Flash, 2.5 Flash) - text+image generation and editing
-- **FLUX** (2-pro, 2-flex, 2-klein, 2-max) - image generation
-- **OpenAI GPT-5 Image** - text+image generation
-- **ByteDance Seedream** - image generation
-- **Sourceful Riverflow** - image generation with text rendering
+| Provider | Models |
+|----------|--------|
+| Google Gemini | 3.1 Flash, 3 Pro, 2.5 Flash -- generation + editing |
+| FLUX (Black Forest Labs) | 2-pro, 2-max, 2-flex, 2-klein -- high quality generation |
+| OpenAI | GPT-5 Image, GPT-5 Image Mini -- generation + editing |
+| ByteDance | Seedream 4.5 -- portraits, character consistency |
+| Sourceful | Riverflow V2 (pro, fast, standard) -- text rendering |
 
-## Aspect Ratios & Sizes
+### Vision/Analysis (138+)
 
-**Aspect ratios**: `1:1`, `16:9`, `9:16`, `2:3`, `3:2`, `4:3`, `3:4`, `21:9`, `9:21`
-Extended (Gemini 3.1 only): `1:4`, `4:1`, `1:8`, `8:1`
-
-**Image sizes**: `0.5K`, `1K` (default), `2K`, `4K`
-
-## Error Handling
-
-Errors output as JSON to stderr with specific exit codes:
-
-| Exit Code | Meaning |
-|-----------|---------|
-| 0 | Success |
-| 1 | General error |
-| 2 | Authentication error |
-| 3 | API/HTTP error |
-| 4 | Invalid arguments |
-
-## Data Storage
-
-- Config: `~/.imagine/config.toml`
-- Model cache: `~/.imagine/cache/models.json` (auto-refreshes after TTL)
-- History: `~/.imagine/history.json`
-- Generated images get a `.json` sidecar with full metadata
+Google Gemini, OpenAI GPT-5.4, xAI Grok, Mistral, Qwen, NVIDIA Nemotron, and many more. Run `imagine models list --type vlm` for the full list.
 
 ## License
 

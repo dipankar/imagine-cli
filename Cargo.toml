@@ -2,7 +2,7 @@
 name = "imagine-api"
 version = "0.1.0"
 edition = "2021"
-description = "Image generation CLI for AI agents, powered by OpenRouter"
+description = "Give your AI agent the ability to see and create. Powered by OpenRouter."
 license = "MIT"
 
 [[bin]]
@@ -21,3 +21,5 @@ base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 dirs = "6"
 uuid = { version = "1", features = ["v4"] }
+rmcp = { version = "0.16", features = ["server", "transport-io", "macros"] }
+schemars = "1"

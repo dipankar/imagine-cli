@@ -55,6 +55,57 @@ impl OpenRouterClient {
         Ok(models_resp.data)
     }
 
+    pub async fn fetch_vlm_models(&self) -> Result<Vec<RawModel>> {
+        let url = format!("{}/models", self.base_url);
+        let resp = self.client.get(&url).send().await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ImagineError::Api {
+                code: status,
+                message: body,
+            });
+        }
+
+        let models_resp: ModelsResponse = resp.json().await?;
+        // Filter: accepts image input, outputs text, does NOT output image
+        let vlms = models_resp
+            .data
+            .into_iter()
+            .filter(|m| {
+                let arch = m.architecture.as_ref();
+                let inputs = arch.and_then(|a| a.input_modalities.as_ref());
+                let outputs = arch.and_then(|a| a.output_modalities.as_ref());
+                let has_image_input = inputs.map_or(false, |i| i.iter().any(|x| x == "image"));
+                let has_text_output = outputs.map_or(false, |o| o.iter().any(|x| x == "text"));
+                let has_image_output = outputs.map_or(false, |o| o.iter().any(|x| x == "image"));
+                has_image_input && has_text_output && !has_image_output
+            })
+            .collect();
+        Ok(vlms)
+    }
+
+    pub async fn chat_completion(
+        &self,
+        request: &ChatCompletionRequest,
+    ) -> Result<ChatCompletionResponse> {
+        let url = format!("{}/chat/completions", self.base_url);
+        let resp = self.client.post(&url).json(request).send().await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ImagineError::Api {
+                code: status,
+                message: body,
+            });
+        }
+
+        let completion: ChatCompletionResponse = resp.json().await?;
+        Ok(completion)
+    }
+
     pub async fn generate_image(
         &self,
         request: &ChatCompletionRequest,

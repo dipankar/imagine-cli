@@ -1,0 +1,114 @@
+# History Command
+
+View past image generations, check the most recent generation, or see usage statistics.
+
+```bash
+imagine history [last|stats] [--limit <n>] [--model <filter>]
+```
+
+## Subcommands
+
+### history (default)
+
+List recent generations, most recent first.
+
+```bash
+imagine history [--limit <n>] [--model <filter>]
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--limit` | `20` | Number of entries to show |
+| `--model` | -- | Filter by model name substring |
+
+**Example:**
+
+```bash
+imagine history --limit 5
+```
+
+```json
+[
+  {
+    "id": "gen-abc123",
+    "timestamp": "2026-04-06T10:30:00Z",
+    "model": "google/gemini-3.1-flash-image-preview",
+    "prompt": "A serene mountain landscape at dawn",
+    "aspect_ratio": "16:9",
+    "image_size": "2K",
+    "output_path": "/path/to/mountain.png",
+    "cost_usd": 0.003200,
+    "was_edit": false,
+    "status": "success"
+  }
+]
+```
+
+**Filter by model:**
+
+```bash
+imagine history --model flux
+```
+
+### history last
+
+Show the most recent generation entry.
+
+```bash
+imagine history last
+```
+
+```json
+{
+  "id": "gen-abc123",
+  "timestamp": "2026-04-06T10:30:00Z",
+  "model": "google/gemini-3.1-flash-image-preview",
+  "prompt": "A serene mountain landscape at dawn",
+  "aspect_ratio": "16:9",
+  "image_size": "2K",
+  "output_path": "/path/to/mountain.png",
+  "cost_usd": 0.003200,
+  "was_edit": false,
+  "status": "success"
+}
+```
+
+!!! tip
+    Use `imagine history last` right after a generation to see the actual cost charged by OpenRouter.
+
+### history stats
+
+Show aggregate cost and usage statistics.
+
+```bash
+imagine history stats
+```
+
+```json
+{
+  "total_generations": 47,
+  "total_edits": 12,
+  "total_cost_usd": 0.284500,
+  "model_breakdown": [
+    {
+      "model": "google/gemini-3.1-flash-image-preview",
+      "count": 30,
+      "total_cost": 0.096000
+    },
+    {
+      "model": "black-forest-labs/flux.2-pro",
+      "count": 10,
+      "total_cost": 0.150000
+    },
+    {
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "count": 7,
+      "total_cost": 0.038500
+    }
+  ]
+}
+```
+
+## Storage
+
+History is stored at `~/.imagine/history.json`. The maximum number of entries is controlled by the `max_history_entries` config key (default: 1000). Oldest entries are pruned when the limit is reached.

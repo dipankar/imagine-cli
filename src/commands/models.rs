@@ -8,12 +8,13 @@ use crate::output;
 pub async fn list(
     client: &OpenRouterClient,
     config: &Config,
+    model_type: &str,
     sort: &str,
     capability: Option<&str>,
     human: bool,
     refresh: bool,
 ) -> Result<()> {
-    let models = get_models(client, config, refresh).await?;
+    let models = get_models_by_type(client, config, model_type, refresh).await?;
 
     let mut filtered: Vec<ImageModel> = match capability {
         Some("edit") => models
@@ -46,9 +47,10 @@ pub async fn search(
     client: &OpenRouterClient,
     config: &Config,
     query: &str,
+    model_type: &str,
     human: bool,
 ) -> Result<()> {
-    let models = get_models(client, config, false).await?;
+    let models = get_models_by_type(client, config, model_type, false).await?;
     let query_lower = query.to_lowercase();
 
     let results: Vec<ImageModel> = models
@@ -79,8 +81,11 @@ pub async fn info(
     model_id: &str,
     human: bool,
 ) -> Result<()> {
-    let models = get_models(client, config, false).await?;
-    let model = models
+    // Try image models first, then VLM models
+    let mut all_models = get_image_models(client, config, false).await?;
+    let vlm = get_vlm_models(client, config, false).await.unwrap_or_default();
+    all_models.extend(vlm);
+    let model = all_models
         .into_iter()
         .find(|m| m.id == model_id)
         .ok_or_else(|| crate::errors::ImagineError::ModelNotFound(model_id.to_string()))?;
@@ -107,10 +112,28 @@ pub async fn list_models_raw(
     client: &OpenRouterClient,
     config: &Config,
 ) -> Result<Vec<ImageModel>> {
-    get_models(client, config, false).await
+    get_image_models(client, config, false).await
 }
 
-async fn get_models(
+async fn get_models_by_type(
+    client: &OpenRouterClient,
+    config: &Config,
+    model_type: &str,
+    refresh: bool,
+) -> Result<Vec<ImageModel>> {
+    match model_type {
+        "vlm" => get_vlm_models(client, config, refresh).await,
+        "all" => {
+            let mut image = get_image_models(client, config, refresh).await?;
+            let vlm = get_vlm_models(client, config, refresh).await?;
+            image.extend(vlm);
+            Ok(image)
+        }
+        _ => get_image_models(client, config, refresh).await,
+    }
+}
+
+async fn get_image_models(
     client: &OpenRouterClient,
     config: &Config,
     refresh: bool,
@@ -125,6 +148,24 @@ async fn get_models(
 
     let raw_models = client.fetch_models().await?;
     let models = ModelCache::save(&raw_models, config.cache.models_ttl_hours)?;
+    Ok(models)
+}
+
+async fn get_vlm_models(
+    client: &OpenRouterClient,
+    config: &Config,
+    refresh: bool,
+) -> Result<Vec<ImageModel>> {
+    if !refresh {
+        if let Some(cache) = ModelCache::load_vlm()? {
+            if cache.is_valid() {
+                return Ok(cache.models);
+            }
+        }
+    }
+
+    let raw_models = client.fetch_vlm_models().await?;
+    let models = ModelCache::save_vlm(&raw_models, config.cache.models_ttl_hours)?;
     Ok(models)
 }
 

@@ -469,3 +469,17 @@ pub struct HistoryEntry {
     pub source_image: Option<String>,
     pub status: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DescribeResult {
+    pub status: String,
+    pub model: String,
+    pub input_image: String,
+    pub prompt: String,
+    pub response: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<Usage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub actual_cost_usd: Option<f64>,
+    pub generation_time_ms: u64,
+}

@@ -11,6 +11,7 @@ pub fn set(config: &mut Config, key: &str, value: &str) -> Result<()> {
     match key {
         "api_key" => config.api.api_key = Some(value.to_string()),
         "default_model" | "model" => config.defaults.model = Some(value.to_string()),
+        "vlm_model" | "default_vlm_model" => config.defaults.vlm_model = Some(value.to_string()),
         "aspect_ratio" | "default_aspect_ratio" => {
             config.defaults.aspect_ratio = Some(value.to_string())
         }
