@@ -1,16 +1,18 @@
+pub mod config_cmd;
 pub mod cost;
 pub mod credits;
+pub mod describe;
 pub mod edit;
 pub mod generate;
 pub mod history;
+pub mod install_skill;
 pub mod models;
-pub mod config_cmd;
 
 use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// List, search, and inspect image generation models
+    /// List, search, and inspect image generation and vision models
     Models {
         #[command(subcommand)]
         action: ModelsAction,
@@ -74,6 +76,18 @@ pub enum Commands {
         #[arg(long, short)]
         output: Option<String>,
     },
+    /// Describe/analyze an image using a vision language model
+    Describe {
+        /// Path to the input image
+        #[arg(long, short)]
+        input: String,
+        /// Question or instruction about the image
+        #[arg(long)]
+        prompt: Option<String>,
+        /// VLM model ID to use (default: google/gemini-2.5-flash)
+        #[arg(long)]
+        model: Option<String>,
+    },
     /// View generation history
     History {
         #[command(subcommand)]
@@ -96,16 +110,23 @@ pub enum Commands {
         #[command(subcommand)]
         action: ConfigAction,
     },
+    /// Run as an MCP (Model Context Protocol) server over stdio
+    Mcp,
+    /// Install the Claude Code skill for imagine
+    InstallSkill,
 }
 
 #[derive(Subcommand)]
 pub enum ModelsAction {
-    /// List all available image generation models
+    /// List available models
     List {
+        /// Model type: image (default), vlm, all
+        #[arg(long, default_value = "image")]
+        r#type: String,
         /// Sort by: price, name, newest
         #[arg(long, default_value = "name")]
         sort: String,
-        /// Filter: edit (models supporting image input), generate (all image output)
+        /// Filter: edit (models supporting image input)
         #[arg(long)]
         capability: Option<String>,
         /// Human-readable table output
@@ -119,6 +140,9 @@ pub enum ModelsAction {
     Search {
         /// Search query
         query: String,
+        /// Model type: image (default), vlm, all
+        #[arg(long, default_value = "image")]
+        r#type: String,
         /// Human-readable output
         #[arg(long)]
         human: bool,

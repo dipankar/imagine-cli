@@ -20,6 +20,7 @@ pub struct ApiConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DefaultsConfig {
     pub model: Option<String>,
+    pub vlm_model: Option<String>,
     pub aspect_ratio: Option<String>,
     pub image_size: Option<String>,
     pub output_directory: Option<String>,
@@ -29,6 +30,7 @@ impl Default for DefaultsConfig {
     fn default() -> Self {
         Self {
             model: None,
+            vlm_model: None,
             aspect_ratio: Some("1:1".to_string()),
             image_size: Some("1K".to_string()),
             output_directory: Some(".".to_string()),

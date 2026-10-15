@@ -3,6 +3,7 @@ mod cache;
 mod commands;
 mod config;
 mod errors;
+mod mcp;
 mod output;
 
 use clap::Parser;
@@ -10,7 +11,7 @@ use commands::{Commands, ConfigAction, HistoryAction, ModelsAction};
 use errors::print_error_and_exit;
 
 #[derive(Parser)]
-#[command(name = "imagine", about = "Image generation CLI for AI agents, powered by OpenRouter")]
+#[command(name = "imagine", about = "Give your AI agent the ability to see and create. Powered by OpenRouter.")]
 #[command(version)]
 struct Cli {
     #[command(subcommand)]
@@ -34,6 +35,7 @@ async fn run(cli: Cli) -> errors::Result<()> {
             let client = api::client::OpenRouterClient::new(config.api_key()?)?;
             match action {
                 ModelsAction::List {
+                    r#type,
                     sort,
                     capability,
                     human,
@@ -42,6 +44,7 @@ async fn run(cli: Cli) -> errors::Result<()> {
                     commands::models::list(
                         &client,
                         &config,
+                        &r#type,
                         &sort,
                         capability.as_deref(),
                         human,
@@ -49,8 +52,13 @@ async fn run(cli: Cli) -> errors::Result<()> {
                     )
                     .await?;
                 }
-                ModelsAction::Search { query, human } => {
-                    commands::models::search(&client, &config, &query, human).await?;
+                ModelsAction::Search {
+                    query,
+                    r#type,
+                    human,
+                } => {
+                    commands::models::search(&client, &config, &query, &r#type, human)
+                        .await?;
                 }
                 ModelsAction::Info { model_id, human } => {
                     commands::models::info(&client, &config, &model_id, human).await?;
@@ -118,6 +126,21 @@ async fn run(cli: Cli) -> errors::Result<()> {
             )
             .await?;
         }
+        Commands::Describe {
+            input,
+            prompt,
+            model,
+        } => {
+            let client = api::client::OpenRouterClient::new(config.api_key()?)?;
+            commands::describe::run(
+                &client,
+                &config,
+                &input,
+                prompt.as_deref(),
+                model.as_deref(),
+            )
+            .await?;
+        }
         Commands::History {
             action,
             limit,
@@ -138,6 +161,12 @@ async fn run(cli: Cli) -> errors::Result<()> {
             }
             ConfigAction::Init => commands::config_cmd::init()?,
         },
+        Commands::Mcp => {
+            mcp::run_server().await?;
+        }
+        Commands::InstallSkill => {
+            commands::install_skill::run()?;
+        }
     }
 
     Ok(())
