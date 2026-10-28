@@ -1,0 +1,588 @@
+{
+  "version": "1.0",
+  "updated": "2026-04-07",
+  "families": {
+    "flux": {
+      "display_name": "FLUX (Black Forest Labs)",
+      "models": [
+        "black-forest-labs/flux.2-pro",
+        "black-forest-labs/flux.2-max",
+        "black-forest-labs/flux.2-flex",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "prompting_style": "FLUX excels with natural language descriptions. Be specific about subject, setting, lighting, mood, and camera details. FLUX handles long, detailed prompts well. Avoid negative prompts (not supported). Describe what you WANT, not what you don't want. Include camera/lens specs for photorealism. Word order matters: place the most important elements first.",
+      "official_guide": "https://docs.bfl.ml/guides/prompting_summary",
+      "examples": [
+        {
+          "prompt": "A photo of a forest with misty atmosphere, rays of sunlight filtering through the dense canopy, illuminating the bytes of the floating dust particles. The scene gives an ethereal, dreamlike quality with vibrant greens and soft, golden light.",
+          "category": "landscape",
+          "tags": ["nature", "forest", "misty", "sunlight", "ethereal"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://docs.bfl.ml/guides/prompting_summary",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A close-up portrait of an elderly man with deep wrinkles, kind eyes, and a weathered face. Shot on a Canon EOS R5 with an 85mm f/1.2 lens. Natural window light coming from the left side, creating soft shadows. Shallow depth of field with a blurred warm-toned background.",
+          "category": "portrait",
+          "tags": ["portrait", "elderly", "canon", "shallow-dof", "natural-light"],
+          "recommended_model": "black-forest-labs/flux.2-max",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://docs.bfl.ml/guides/prompting_summary",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A tiny astronaut hatching out of an egg on the surface of the moon, 4k, planet earth in the background",
+          "category": "concept_art",
+          "tags": ["astronaut", "surreal", "moon", "creative"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://prompthero.com/flux-prompts",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "A photorealistic image of a glass of iced coffee on a marble table, with condensation droplets on the glass. Soft morning light streaming through a nearby window, casting gentle shadows. Shot with a Sony A7III, 50mm lens, f/2.8.",
+          "category": "product",
+          "tags": ["product", "coffee", "photorealistic", "marble", "morning-light"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://getimg.ai/blog/flux-1-prompt-guide-pro-tips-and-common-mistakes-to-avoid",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An illustration of a cozy reading nook in a treehouse, surrounded by fairy lights and stacks of old books. Warm autumn colors, golden hour light filtering through the leaves. Studio Ghibli inspired art style.",
+          "category": "illustration",
+          "tags": ["illustration", "cozy", "treehouse", "ghibli", "fairy-lights"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "3:4", "size": "2K" },
+          "source_url": "https://getimg.ai/blog/flux-1-prompt-guide-pro-tips-and-common-mistakes-to-avoid",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A bold typographic poster with the word 'BLOOM' made entirely of colorful wildflowers and green vines, on a clean white background, high resolution, graphic design",
+          "category": "typography",
+          "tags": ["typography", "flowers", "poster", "graphic-design"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://prompthero.com/flux-prompts",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "A beautiful nebula in deep space, swirling clouds of purple, teal, and gold cosmic dust, with distant stars twinkling in the background. Hubble Space Telescope style, ultra high resolution astrophotography.",
+          "category": "abstract",
+          "tags": ["space", "nebula", "cosmic", "astrophotography"],
+          "recommended_model": "black-forest-labs/flux.2-max",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://prompthero.com/flux-prompts",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "Macro photography of a dewdrop on a spider web at sunrise, with the entire garden reflected in the droplet. Extreme close-up, shot with a Canon MP-E 65mm macro lens at 5x magnification, f/11, focus stacked.",
+          "category": "photography",
+          "tags": ["macro", "dewdrop", "spider-web", "sunrise", "focus-stacked"],
+          "recommended_model": "black-forest-labs/flux.2-max",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://docs.bfl.ml/guides/prompting_summary",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A luxury perfume bottle on a reflective black surface, surrounded by scattered rose petals and golden light particles. Dramatic studio lighting with a single key light from above, commercial product photography.",
+          "category": "product",
+          "tags": ["perfume", "luxury", "commercial", "studio-lighting", "product-photography"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://getimg.ai/blog/flux-1-prompt-guide-pro-tips-and-common-mistakes-to-avoid",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A street photograph of Tokyo at night during rain, neon signs reflecting on wet pavement, a lone figure with an umbrella walking away. Shot on Fujifilm X-T5 with a 23mm f/1.4 lens, cinematic color grading.",
+          "category": "photography",
+          "tags": ["street", "tokyo", "rain", "neon", "cinematic", "night"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://www.reddit.com/r/StableDiffusion/comments/1f3rn2u/flux_prompt_examples/",
+          "source_type": "reddit"
+        },
+        {
+          "prompt": "An abandoned Victorian greenhouse overtaken by tropical plants, shafts of dusty sunlight piercing through broken glass panes, butterflies floating in the warm air. Photorealistic, detailed, 8K.",
+          "category": "landscape",
+          "tags": ["abandoned", "victorian", "greenhouse", "tropical", "sunlight"],
+          "recommended_model": "black-forest-labs/flux.2-max",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://www.reddit.com/r/StableDiffusion/comments/1f3rn2u/flux_prompt_examples/",
+          "source_type": "reddit"
+        },
+        {
+          "prompt": "A watercolor painting of a Venetian canal at sunset, gondolas moored along weathered stone walls, warm orange and pink reflections dancing on the water. Loose brushstrokes, artistic, traditional media style.",
+          "category": "illustration",
+          "tags": ["watercolor", "venice", "sunset", "gondola", "traditional-art"],
+          "recommended_model": "black-forest-labs/flux.2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://prompthero.com/flux-prompts",
+          "source_type": "community_gallery"
+        }
+      ]
+    },
+    "gemini": {
+      "display_name": "Google Gemini Image",
+      "models": [
+        "google/gemini-3.1-flash-image-preview",
+        "google/gemini-3-pro-image-preview",
+        "google/gemini-2.5-flash-image"
+      ],
+      "prompting_style": "Gemini excels with conversational, descriptive prompts. It understands context well and can handle multi-turn image refinement. Specify style, mood, and composition naturally. Gemini is strong at text rendering in images and following complex spatial instructions. It benefits from specifying the intended use case (e.g., 'for a blog post', 'for social media').",
+      "official_guide": "https://deepmind.google/models/gemini-image/prompt-guide/",
+      "examples": [
+        {
+          "prompt": "Generate a photorealistic image of a golden retriever puppy sitting in a field of lavender at golden hour. The puppy is looking directly at the camera with its tongue out. Soft bokeh background, warm tones.",
+          "category": "photography",
+          "tags": ["dog", "golden-hour", "lavender", "bokeh", "photorealistic"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "4:3", "size": "2K" },
+          "source_url": "https://deepmind.google/models/gemini-image/prompt-guide/",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A whimsical children's book illustration of a fox wearing a tiny backpack, hiking up a mountain trail surrounded by wildflowers. Soft pastel colors, gentle linework, storybook aesthetic.",
+          "category": "illustration",
+          "tags": ["childrens-book", "fox", "whimsical", "pastel", "storybook"],
+          "recommended_model": "google/gemini-3.1-flash-image-preview",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://deepmind.google/models/gemini-image/prompt-guide/",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A professional headshot of a confident woman in her 30s wearing a navy blazer, standing against a soft gray gradient background. Studio lighting with a subtle rim light, corporate photography style.",
+          "category": "portrait",
+          "tags": ["headshot", "professional", "corporate", "studio-lighting"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://blog.google/products-and-platforms/products/gemini/image-generation-prompting-tips/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A serene Japanese zen garden with raked white sand, moss-covered rocks, and a single cherry blossom tree in full bloom. Misty morning atmosphere, minimalist composition, peaceful mood.",
+          "category": "landscape",
+          "tags": ["zen-garden", "japanese", "cherry-blossom", "minimalist", "serene"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://pxz.ai/blog/gemini-image-prompts",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A flat-lay product photograph of a skincare routine: cleanser, toner, moisturizer, and serum bottles arranged on a white marble surface with eucalyptus sprigs and a soft linen towel. Clean, minimalist aesthetic, soft diffused lighting from above.",
+          "category": "product",
+          "tags": ["flat-lay", "skincare", "minimalist", "marble", "product-photography"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://blog.google/products-and-platforms/products/gemini/image-generation-prompting-tips/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A vintage travel poster for 'KYOTO' in the style of 1950s Japanese tourism posters. Features a pagoda, torii gate, and Mount Fuji in the background. Bold typography at the top, warm retro color palette with muted oranges and teals.",
+          "category": "typography",
+          "tags": ["travel-poster", "vintage", "kyoto", "retro", "typography"],
+          "recommended_model": "google/gemini-3.1-flash-image-preview",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://pxz.ai/blog/gemini-image-prompts",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An abstract geometric composition inspired by Bauhaus design, using primary colors (red, blue, yellow) and bold black lines. Clean shapes: circles, triangles, and rectangles arranged in a balanced asymmetric layout on a cream background.",
+          "category": "abstract",
+          "tags": ["bauhaus", "geometric", "abstract", "primary-colors", "design"],
+          "recommended_model": "google/gemini-3.1-flash-image-preview",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://github.com/YouMind-OpenLab/awesome-nano-banana-pro-prompts",
+          "source_type": "github_collection"
+        },
+        {
+          "prompt": "A cozy coffee shop interior on a rainy afternoon, viewed through the rain-streaked window. Warm interior lighting, exposed brick walls, a barista making latte art. Cinematic mood, shallow depth of field focused on the coffee cup in the foreground.",
+          "category": "photography",
+          "tags": ["coffee-shop", "rainy", "cozy", "cinematic", "window"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://pxz.ai/blog/gemini-image-prompts",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A digital concept art piece showing a floating city above the clouds at sunset, connected by bridges and chains to mountain peaks below. Fantasy architecture mixing Art Nouveau and steampunk elements, dramatic volumetric lighting.",
+          "category": "concept_art",
+          "tags": ["floating-city", "fantasy", "steampunk", "art-nouveau", "concept-art"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://github.com/YouMind-OpenLab/awesome-nano-banana-pro-prompts",
+          "source_type": "github_collection"
+        },
+        {
+          "prompt": "An isometric illustration of a small plant shop with succulents, hanging plants, and terracotta pots. Cute, detailed miniature world style with warm lighting and a cozy atmosphere. Clean vector-like aesthetic.",
+          "category": "illustration",
+          "tags": ["isometric", "plant-shop", "miniature", "cute", "vector"],
+          "recommended_model": "google/gemini-3.1-flash-image-preview",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://deepmind.google/models/gemini-image/prompt-guide/",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A dramatic aerial photograph of the Icelandic highlands, showing the contrast between black volcanic sand, bright green moss, and turquoise glacial rivers winding through the landscape. Drone photography perspective, high altitude, vivid colors.",
+          "category": "landscape",
+          "tags": ["aerial", "iceland", "volcanic", "drone", "landscape"],
+          "recommended_model": "google/gemini-3-pro-image-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://pxz.ai/blog/gemini-image-prompts",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A social media post graphic with the text 'SAVE THE DATE' in elegant serif typography, surrounded by a wreath of watercolor flowers in dusty rose and sage green. White background, wedding invitation style.",
+          "category": "design",
+          "tags": ["social-media", "wedding", "typography", "watercolor", "invitation"],
+          "recommended_model": "google/gemini-3.1-flash-image-preview",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://blog.google/products-and-platforms/products/gemini/image-generation-prompting-tips/",
+          "source_type": "blog"
+        }
+      ]
+    },
+    "gpt": {
+      "display_name": "OpenAI GPT Image",
+      "models": [
+        "openai/gpt-5-image",
+        "openai/gpt-5-image-mini"
+      ],
+      "prompting_style": "GPT Image generation works best with clear, detailed natural language descriptions. It excels at following precise spatial instructions, rendering text accurately in images, and understanding complex compositional requests. Use conversational language and be explicit about style, composition, lighting, and mood. Supports both creative and photorealistic outputs.",
+      "official_guide": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+      "examples": [
+        {
+          "prompt": "A photorealistic image of a ceramic bowl of ramen with rich tonkotsu broth, chashu pork slices, a soft-boiled egg cut in half showing a jammy yolk, nori, and chopped scallions. Steam rising from the bowl. Overhead shot on a dark wooden table, moody restaurant lighting.",
+          "category": "photography",
+          "tags": ["food", "ramen", "overhead", "moody", "photorealistic"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A hand-drawn pencil sketch of a medieval castle perched on a cliff overlooking the sea. Detailed crosshatching for shadows, architectural precision in the towers and buttresses. The style of a Renaissance-era architectural drawing on aged parchment.",
+          "category": "illustration",
+          "tags": ["pencil-sketch", "castle", "medieval", "architectural", "parchment"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A cinematic portrait of a young woman with freckles, curly red hair blowing in the wind, looking over her shoulder at the camera. Golden hour backlight creating a halo effect around her hair. Shot with an anamorphic lens, shallow depth of field, film grain.",
+          "category": "portrait",
+          "tags": ["cinematic", "golden-hour", "freckles", "anamorphic", "film-grain"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "2.39:1", "size": "2K" },
+          "source_url": "https://learnprompting.org/blog/guide-openai-4o-image-generation",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A sweeping panoramic landscape of the Grand Canyon at sunrise, with layers of red and orange rock formations receding into the misty distance. A lone pine tree silhouetted in the foreground. Shot with a wide-angle lens, vivid warm colors, National Geographic style.",
+          "category": "landscape",
+          "tags": ["grand-canyon", "sunrise", "panoramic", "national-geographic", "wide-angle"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "21:9", "size": "2K" },
+          "source_url": "https://learnprompting.org/blog/guide-openai-4o-image-generation",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A sleek wireless earbud product shot floating in mid-air against a clean gradient background transitioning from deep navy to white. Subtle shadow beneath, professional studio lighting highlighting the glossy finish and metallic accents. Apple-style product photography.",
+          "category": "product",
+          "tags": ["earbud", "floating", "studio", "apple-style", "gradient"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A retro-style movie poster for a film called 'NEON NIGHTS' featuring a silhouette of a detective in a fedora standing under a streetlamp, rain-slicked city streets, neon signs reflected in puddles. Film noir color palette with pops of pink and cyan neon. Title in large Art Deco font at the top.",
+          "category": "typography",
+          "tags": ["movie-poster", "film-noir", "neon", "art-deco", "retro"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://community.openai.com/t/the-official-imagegen-4o-and-dall-e-megathread/1230134/",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "An abstract oil painting with thick impasto brushstrokes in vivid cobalt blue, cadmium red, and titanium white. Emotional, expressionist style reminiscent of Willem de Kooning. Large canvas format, textured surface catching light.",
+          "category": "abstract",
+          "tags": ["oil-painting", "impasto", "expressionist", "de-kooning", "abstract"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "4:3", "size": "2K" },
+          "source_url": "https://community.openai.com/t/the-official-imagegen-4o-and-dall-e-megathread/1230134/",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "A 3D render of a miniature diorama showing a tiny bookstore with glowing windows on a snowy winter night. Tilt-shift effect, warm interior light spilling onto the snow outside. Miniature figurines of people browsing books visible through the windows. Cozy, magical atmosphere.",
+          "category": "concept_art",
+          "tags": ["diorama", "miniature", "tilt-shift", "bookstore", "winter"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://learnprompting.org/blog/guide-openai-4o-image-generation",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A clean, modern infographic showing the water cycle with labeled arrows. Blue and white color scheme, flat design icons for sun, clouds, rain, and ocean. Educational illustration style with the title 'THE WATER CYCLE' in bold sans-serif font at the top.",
+          "category": "design",
+          "tags": ["infographic", "educational", "water-cycle", "flat-design", "labeled"],
+          "recommended_model": "openai/gpt-5-image-mini",
+          "recommended_settings": { "aspect_ratio": "3:4", "size": "2K" },
+          "source_url": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A fashion editorial photograph of a model wearing an avant-garde sculptural dress made of folded white paper, standing in an empty white gallery space. Dramatic directional lighting from the left, strong shadows, high contrast black and white photography.",
+          "category": "photography",
+          "tags": ["fashion", "editorial", "avant-garde", "sculptural", "black-and-white"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://community.openai.com/t/the-official-imagegen-4o-and-dall-e-megathread/1230134/",
+          "source_type": "community_gallery"
+        },
+        {
+          "prompt": "A cute kawaii-style illustration of a cat astronaut floating in space, surrounded by planets that look like different desserts - a donut Saturn, ice cream cone rocket, cookie moon. Pastel colors, sparkles, and stars on a dark purple background.",
+          "category": "illustration",
+          "tags": ["kawaii", "cat", "astronaut", "dessert", "pastel", "space"],
+          "recommended_model": "openai/gpt-5-image-mini",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://learnprompting.org/blog/guide-openai-4o-image-generation",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A photorealistic still life of vintage camera equipment arranged on a worn leather desk: a Leica M3, rolls of Kodak film, a light meter, and scattered black and white prints. Rembrandt lighting from the upper left, rich warm tones.",
+          "category": "photography",
+          "tags": ["still-life", "vintage", "camera", "leica", "rembrandt-lighting"],
+          "recommended_model": "openai/gpt-5-image",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://developers.openai.com/cookbook/examples/multimodal/image-gen-1.5-prompting_guide",
+          "source_type": "official_docs"
+        }
+      ]
+    },
+    "seedream": {
+      "display_name": "ByteDance Seedream",
+      "models": [
+        "bytedance-seed/seedream-4.5"
+      ],
+      "prompting_style": "Seedream excels at photorealistic image generation with strong aesthetic quality. It handles complex scenes with multiple subjects well. Supports both English and Chinese prompts. Best results come from detailed descriptions of subject, environment, lighting, and camera settings. Strong at maintaining consistent style across complex compositions and rendering fine details.",
+      "official_guide": "https://seed.bytedance.com/en/seedream4_5",
+      "examples": [
+        {
+          "prompt": "A professional food photograph of a stack of fluffy Japanese soufflé pancakes dusted with powdered sugar, with a pat of butter melting on top and maple syrup being drizzled from above. Fresh berries and whipped cream on the side. Bright, airy cafe setting with natural light.",
+          "category": "photography",
+          "tags": ["food", "pancakes", "japanese", "natural-light", "cafe"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://seed.bytedance.com/en/seedream4_5",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A detailed anime-style illustration of a girl with long silver hair sitting on a crescent moon, playing a glowing violin. Musical notes float around her as stardust. Night sky background with aurora borealis, dreamy atmosphere, detailed character design.",
+          "category": "illustration",
+          "tags": ["anime", "silver-hair", "moon", "violin", "aurora", "dreamy"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "3:4", "size": "2K" },
+          "source_url": "https://seed.bytedance.com/en/seedream4_5",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A hyper-realistic portrait of a young man with heterochromia (one blue eye, one brown eye), sharp jawline, and messy dark hair. Dramatic chiaroscuro lighting, painterly quality, museum-worthy portrait style against a dark background.",
+          "category": "portrait",
+          "tags": ["heterochromia", "chiaroscuro", "hyper-realistic", "painterly", "dramatic"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://jzcreates.com/blog/13-best-examples-of-bytedance-seedream-4-0/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A breathtaking photograph of terraced rice paddies in Bali during golden hour, with palm trees silhouetted against a colorful sunset sky. Water in the terraces reflects the sky colors, creating a mirror effect. A farmer walks along a narrow path between paddies.",
+          "category": "landscape",
+          "tags": ["rice-paddies", "bali", "golden-hour", "terraced", "reflection"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://jzcreates.com/blog/13-best-examples-of-bytedance-seedream-4-0/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A high-end wristwatch product shot showing a rose gold mechanical watch with an open caseback revealing intricate gears. Placed on a dark slate surface with soft directional lighting. Extreme detail on the watch face, reflections on the polished metal. Luxury advertising style.",
+          "category": "product",
+          "tags": ["watch", "luxury", "rose-gold", "mechanical", "advertising"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://fal.ai/learn/devs/seedream-v4-5-prompt-guide",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A creative typographic design where the word 'OCEAN' is rendered as if carved from ice, with each letter showing realistic ice texture, cracks, and refractive light. Placed on a dark background with small snowflakes floating around. Hyper-realistic 3D text.",
+          "category": "typography",
+          "tags": ["ice-text", "3d-typography", "hyper-realistic", "frozen", "creative"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://fal.ai/learn/devs/seedream-v4-5-prompt-guide",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A surrealist digital artwork of a grand piano in the middle of a salt flat desert, with its keys transforming into a flock of white birds flying upward into a dramatic cloudy sky. Salvador Dali meets contemporary digital art, hyper-detailed, dreamlike quality.",
+          "category": "abstract",
+          "tags": ["surrealist", "piano", "birds", "desert", "dali", "dreamlike"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://jzcreates.com/blog/13-best-examples-of-bytedance-seedream-4-0/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An epic fantasy concept art scene of a dragon perched on a mountain peak, wings spread wide against a stormy sky with lightning. The dragon's scales shimmer with iridescent purple and gold. Below, a medieval city with torchlit streets. Cinematic composition, detailed digital painting.",
+          "category": "concept_art",
+          "tags": ["dragon", "fantasy", "epic", "storm", "concept-art", "medieval"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://seed.bytedance.com/en/seedream4_5",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A cyberpunk-style portrait of a woman with neon-lit tattoos on her face and neck, wearing a transparent visor displaying holographic data. Futuristic cityscape reflected in her eyes. Moody blue and magenta lighting, high contrast.",
+          "category": "portrait",
+          "tags": ["cyberpunk", "neon", "tattoos", "futuristic", "holographic"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://fal.ai/learn/devs/seedream-v4-5-prompt-guide",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A pair of limited-edition sneakers photographed on a reflective surface with colored gel lighting in red and blue. The shoes are positioned at a dynamic angle showing the sole detail and upper construction. Streetwear advertising style, clean background.",
+          "category": "product",
+          "tags": ["sneakers", "gel-lighting", "streetwear", "advertising", "reflective"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://jzcreates.com/blog/13-best-examples-of-bytedance-seedream-4-0/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A traditional Chinese ink wash painting of misty mountains with a small pavilion overlooking a calm lake. A solitary fisherman in a small boat. Pine trees on rocky outcrops, delicate brushwork, minimalist composition. On textured rice paper with a red seal stamp in the corner.",
+          "category": "illustration",
+          "tags": ["chinese-ink", "mountains", "traditional", "minimalist", "fisherman"],
+          "recommended_model": "bytedance-seed/seedream-4.5",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://seed.bytedance.com/en/seedream4_5",
+          "source_type": "official_docs"
+        }
+      ]
+    },
+    "riverflow": {
+      "display_name": "Sourceful Riverflow",
+      "models": [
+        "sourceful/riverflow-v2-pro",
+        "sourceful/riverflow-v2-fast",
+        "sourceful/riverflow-v2-max-preview",
+        "sourceful/riverflow-v2-standard-preview",
+        "sourceful/riverflow-v2-fast-preview"
+      ],
+      "prompting_style": "Riverflow v2 supports natural language prompting with strong photorealism capabilities. Describe scenes with clarity, specifying subject, environment, lighting, and camera details. The model handles both artistic and photographic styles well. For best results, be specific about composition and mood. Pro variant is best for quality, Fast for speed.",
+      "official_guide": "https://www.riverflow.ai/research/introducing-riverflow-2-0",
+      "examples": [
+        {
+          "prompt": "A documentary-style photograph of a fisherman casting his net at dawn on the Mekong River, silhouetted against an orange and pink sky. Water droplets frozen in mid-air catching the early light. Shot on Nikon Z9 with 70-200mm f/2.8, photojournalism style.",
+          "category": "photography",
+          "tags": ["documentary", "fisherman", "dawn", "silhouette", "mekong"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://www.riverflow.ai/research/introducing-riverflow-2-0",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A lush art nouveau illustration of a woman surrounded by flowing organic patterns, flowers, and golden ornamental borders. Inspired by Alphonse Mucha, with rich jewel tones of emerald, sapphire, and ruby. Intricate line work and decorative elements.",
+          "category": "illustration",
+          "tags": ["art-nouveau", "mucha", "ornamental", "jewel-tones", "woman"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "2:3", "size": "2K" },
+          "source_url": "https://learn.rundiffusion.com/riverflow-v2-by-sourceful/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An environmental portrait of a blacksmith at work in his forge, sparks flying as he hammers red-hot metal on an anvil. Warm firelight illuminating his face and arms, dark smoky background. Captured with a wide aperture for dramatic focus separation.",
+          "category": "portrait",
+          "tags": ["blacksmith", "forge", "sparks", "environmental-portrait", "firelight"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://learn.rundiffusion.com/riverflow-v2-by-sourceful/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A dramatic landscape of the Scottish Highlands in autumn, with heather-covered hills rolling into the distance under a moody, cloud-filled sky. A winding single-track road leads the eye through the scene. Rich earth tones of purple, brown, and dark green.",
+          "category": "landscape",
+          "tags": ["scottish-highlands", "autumn", "heather", "moody", "winding-road"],
+          "recommended_model": "sourceful/riverflow-v2-max-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://www.riverflow.ai/research/introducing-riverflow-2-0",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A premium olive oil bottle product photograph with fresh herbs, cherry tomatoes, and a wooden cutting board arranged beside it. Mediterranean kitchen setting, warm natural light from a large window, rustic yet elegant styling. Food photography aesthetic.",
+          "category": "product",
+          "tags": ["olive-oil", "mediterranean", "food-styling", "natural-light", "rustic"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "4:5", "size": "2K" },
+          "source_url": "https://runware.ai/models/sourceful-riverflow-2-0-pro",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A neon sign reading 'OPEN LATE' mounted on a dark brick wall in a dimly lit alley. The pink and blue neon tubes cast colorful reflections on the wet cobblestones below. A slight fog adds atmosphere. Night photography, urban aesthetic.",
+          "category": "typography",
+          "tags": ["neon-sign", "urban", "night", "alley", "fog", "reflections"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://learn.rundiffusion.com/riverflow-v2-by-sourceful/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An abstract fluid art composition with swirling marble-like patterns of deep teal, gold leaf, and white. Resembling a luxury mineral cross-section or agate slice. Ultra high resolution, smooth gradients, organic flowing shapes.",
+          "category": "abstract",
+          "tags": ["fluid-art", "marble", "gold-leaf", "teal", "organic"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://runware.ai/models/sourceful-riverflow-2-0-pro",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A post-apocalyptic concept art scene of a ruined skyscraper overtaken by nature, with trees growing through broken windows and vines cascading down the facade. A deer stands on a crumbled highway overpass in the foreground. Overcast sky, muted green and gray palette.",
+          "category": "concept_art",
+          "tags": ["post-apocalyptic", "nature-reclaim", "ruins", "deer", "overgrown"],
+          "recommended_model": "sourceful/riverflow-v2-max-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://www.riverflow.ai/research/introducing-riverflow-2-0",
+          "source_type": "official_docs"
+        },
+        {
+          "prompt": "A vintage 35mm film photograph of a classic 1967 Ford Mustang parked on a deserted desert highway at sunset. Film grain, warm analog color palette, slight lens flare from the setting sun. Nostalgic Americana aesthetic, shot on Kodak Portra 400.",
+          "category": "photography",
+          "tags": ["vintage", "mustang", "desert", "film", "kodak-portra", "americana"],
+          "recommended_model": "sourceful/riverflow-v2-pro",
+          "recommended_settings": { "aspect_ratio": "3:2", "size": "2K" },
+          "source_url": "https://learn.rundiffusion.com/riverflow-v2-by-sourceful/",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "An underwater photograph of a coral reef teeming with tropical fish, sea turtles, and swaying sea anemones. Crystal clear turquoise water with sunbeams penetrating from the surface above. National Geographic quality, vibrant colors, sharp focus throughout.",
+          "category": "landscape",
+          "tags": ["underwater", "coral-reef", "tropical", "sea-turtle", "sunbeams"],
+          "recommended_model": "sourceful/riverflow-v2-max-preview",
+          "recommended_settings": { "aspect_ratio": "16:9", "size": "2K" },
+          "source_url": "https://runware.ai/models/sourceful-riverflow-2-0-pro",
+          "source_type": "blog"
+        },
+        {
+          "prompt": "A minimalist line art illustration of a woman's profile with her hair flowing into ocean waves. Single continuous line drawing on a cream paper background. Elegant, simple, modern art print style. Black ink on light background.",
+          "category": "illustration",
+          "tags": ["line-art", "minimalist", "profile", "ocean-waves", "continuous-line"],
+          "recommended_model": "sourceful/riverflow-v2-fast",
+          "recommended_settings": { "aspect_ratio": "1:1", "size": "2K" },
+          "source_url": "https://runware.ai/models/sourceful-riverflow-2-0-pro",
+          "source_type": "blog"
+        }
+      ]
+    }
+  }
+}

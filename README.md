@@ -61,7 +61,7 @@ Run `imagine` as an MCP tool provider for Claude Desktop, Claude Code, or any MC
 }
 ```
 
-Exposes 9 tools: `imagine_models_list`, `imagine_models_search`, `imagine_models_info`, `imagine_cost`, `imagine_generate`, `imagine_edit`, `imagine_describe`, `imagine_credits`, `imagine_history`.
+Exposes 10 tools: `imagine_models_list`, `imagine_models_search`, `imagine_models_info`, `imagine_cost`, `imagine_generate`, `imagine_edit`, `imagine_describe`, `imagine_examples`, `imagine_credits`, `imagine_history`.
 
 ### Claude Code Skill
 
@@ -90,6 +90,7 @@ All commands output JSON by default. Use `--human` for formatted tables.
 | `imagine cost <model>` | Estimate generation cost before committing |
 | `imagine credits` | Check remaining API credits |
 | `imagine models info <model>` | Model details, pricing, strengths, search keywords |
+| `imagine examples [family]` | Browse 58 curated prompts by model family |
 | **Track** | |
 | `imagine history` | View past generations |
 | `imagine history stats` | Cost and usage statistics |
@@ -98,6 +99,28 @@ All commands output JSON by default. Use `--human` for formatted tables.
 | `imagine config set <key> <value>` | Set a config value |
 | `imagine mcp` | Run as MCP server over stdio |
 | `imagine install-skill` | Install Claude Code skill |
+
+## Prompt Examples
+
+58 curated prompts across 5 model families, sourced from official docs, Reddit, PromptHero, and community galleries — each with a source URL.
+
+```bash
+# Browse all families with prompting style guides
+imagine examples
+
+# Get examples for a specific model family
+imagine examples flux
+imagine examples gemini
+
+# Filter by category or tag
+imagine examples --category portrait
+imagine examples --tag photorealistic
+
+# Random inspiration
+imagine examples flux --random
+```
+
+Families: **FLUX** (12), **Gemini** (12), **GPT** (12), **Seedream** (11), **Riverflow** (11). Categories include photography, illustration, portrait, landscape, product, typography, abstract, and concept art.
 
 ## Model Discovery
 

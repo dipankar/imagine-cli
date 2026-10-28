@@ -3,6 +3,7 @@ pub mod cost;
 pub mod credits;
 pub mod describe;
 pub mod edit;
+pub mod examples;
 pub mod generate;
 pub mod history;
 pub mod install_skill;
@@ -87,6 +88,23 @@ pub enum Commands {
         /// VLM model ID to use (default: google/gemini-2.5-flash)
         #[arg(long)]
         model: Option<String>,
+    },
+    /// Browse curated prompt examples by model family
+    Examples {
+        /// Model family: flux, gemini, gpt, seedream, riverflow (omit for summary)
+        family: Option<String>,
+        /// Filter by tag
+        #[arg(long)]
+        tag: Option<String>,
+        /// Filter by category (photography, illustration, portrait, etc.)
+        #[arg(long)]
+        category: Option<String>,
+        /// Show one random example
+        #[arg(long)]
+        random: bool,
+        /// Refresh cached examples from bundled data
+        #[arg(long)]
+        refresh: bool,
     },
     /// View generation history
     History {
