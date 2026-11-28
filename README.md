@@ -20,12 +20,20 @@ A CLI toolkit for AI agents to generate, edit, and analyze images. Supports 15+ 
 - **See and create** -- Generate images, edit photos, *and* analyze images with VLMs
 - **Integration-ready** -- MCP server, Claude Code skill, or plain CLI
 
+## Install
+
+```bash
+# One-line install (tries release binary, falls back to source build)
+curl -fsSL https://raw.githubusercontent.com/dipankar/imagine-cli/main/install.sh | bash
+
+# Or manually from source
+git clone https://github.com/dipankar/imagine-cli.git && cd imagine-cli
+cargo build --release && cp target/release/imagine ~/.local/bin/
+```
+
 ## Quick Start
 
 ```bash
-# Build
-cargo build --release
-
 # Set your API key
 export OPENROUTER_API_KEY="sk-or-..."
 
