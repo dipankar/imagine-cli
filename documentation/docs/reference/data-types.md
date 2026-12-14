@@ -35,10 +35,12 @@ Returned by `imagine models list` and `imagine models search`. An array of these
 
 | Field | Unit | Description |
 |-------|------|-------------|
-| `prompt_per_mtok` | USD per million tokens | Input token cost |
-| `completion_per_mtok` | USD per million tokens | Output token cost |
+| `prompt_per_mtok` | USD per token | Input token cost, as reported by OpenRouter |
+| `completion_per_mtok` | USD per token | Output token cost, as reported by OpenRouter |
 | `image_per_image` | USD per image | Fixed per-image cost |
 | `request_flat` | USD per request | Flat fee per request |
+
+Despite the `_per_mtok` suffix (kept for compatibility), token prices are USD **per token**; multiply by 1,000,000 for USD per million tokens. The `--human` views show per-million prices. A negative value means OpenRouter reports variable pricing.
 
 ## ModelDetail
 
@@ -222,7 +224,8 @@ Errors are output to **stderr** as JSON. The process exits with a non-zero exit 
 {
   "error": {
     "code": "string",
-    "message": "string"
+    "message": "string",
+    "hint": "string (optional)"
   }
 }
 ```
@@ -231,14 +234,19 @@ Errors are output to **stderr** as JSON. The process exits with a non-zero exit 
 
 | Code | Exit Code | Description |
 |------|-----------|-------------|
-| `AUTH_ERROR` | 2 | Missing or invalid API key |
-| `API_ERROR` | 3 | OpenRouter API returned an error |
-| `HTTP_ERROR` | 3 | Network request failed |
-| `CONFIG_ERROR` | 1 | Configuration file issue |
+| `AUTH_ERROR` | 2 | Missing or invalid API key (also HTTP 401/403) |
+| `INSUFFICIENT_CREDITS` | 3 | OpenRouter returned 402 |
+| `API_ERROR` | 3 | OpenRouter API returned another error |
+| `HTTP_ERROR` | 3 | Request failed or the response could not be read |
+| `RATE_LIMITED` | 5 | Still rate limited (HTTP 429) after retries |
+| `TIMEOUT` | 6 | Request timed out |
+| `NETWORK_ERROR` | 6 | Could not connect |
+| `CONFIG_ERROR` | 1 | Configuration or history file issue |
 | `IO_ERROR` | 1 | File I/O error |
-| `NO_IMAGE` | 1 | Model response did not contain an image |
+| `NO_IMAGE` | 1 | Model response did not contain an image (message includes any text the model returned) |
 | `MODEL_NOT_FOUND` | 1 | Specified model ID not found |
-| `INVALID_ARGUMENT` | 4 | Invalid flag value or missing required argument |
+| `PRICING_UNAVAILABLE` | 1 | Model has variable pricing (e.g. a router), so no estimate is possible |
+| `INVALID_ARGUMENT` | 4 | Invalid flag value or missing required argument (including command-line usage errors) |
 | `JSON_ERROR` | 1 | Failed to parse JSON response |
 | `BASE64_ERROR` | 1 | Failed to decode base64 image data |
 | `TOML_ERROR` | 1 | Failed to parse config file |

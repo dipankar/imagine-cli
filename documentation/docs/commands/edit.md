@@ -16,6 +16,7 @@ imagine edit --input <path> --prompt <text> [--model <id>] [--aspect-ratio <rati
 | `--aspect-ratio` | No | `1:1` | Aspect ratio for the output image |
 | `--size` | No | `1K` | Image size for the output |
 | `--output`, `-o` | No | Auto-generated | Output file path |
+| `--dry-run` | No | off | Print the request that would be sent (image data elided) and a cost estimate; no API call |
 
 !!! warning
     The model must support image input and image output (editing). Use `imagine models list --capability edit` to find compatible models.

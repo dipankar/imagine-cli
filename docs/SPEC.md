@@ -9,7 +9,7 @@
 - All commands output JSON to stdout by default
 - Errors output as JSON to stderr
 - `--human` flag enables human-readable output (where supported)
-- Exit codes: 0 (success), 1 (general), 2 (auth), 3 (API), 4 (invalid args)
+- Exit codes: 0 (success), 1 (general), 2 (auth), 3 (API), 4 (invalid args), 5 (rate limited), 6 (network/timeout)
 - Config resolution: CLI flag > env var > config file
 
 ## Commands
@@ -228,7 +228,8 @@ Create a default configuration file at `~/.imagine/config.toml`.
 ```json
 {
   "error": {
-    "code": "AUTH_ERROR | API_ERROR | HTTP_ERROR | CONFIG_ERROR | IO_ERROR | NO_IMAGE | MODEL_NOT_FOUND | INVALID_ARGUMENT | JSON_ERROR | BASE64_ERROR | TOML_ERROR",
+    "code": "AUTH_ERROR | INSUFFICIENT_CREDITS | API_ERROR | HTTP_ERROR | RATE_LIMITED | TIMEOUT | NETWORK_ERROR | CONFIG_ERROR | IO_ERROR | NO_IMAGE | MODEL_NOT_FOUND | PRICING_UNAVAILABLE | INVALID_ARGUMENT | JSON_ERROR | BASE64_ERROR | TOML_ERROR",
+    "hint": "string (optional)",
     "message": "string"
   }
 }

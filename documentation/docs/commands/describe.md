@@ -13,6 +13,7 @@ imagine describe --input <path> [--prompt <text>] [--model <id>]
 | `--input`, `-i` | Yes | -- | Path to the input image |
 | `--prompt` | No | `"Describe this image in detail."` | Question or instruction about the image |
 | `--model` | No | `google/gemini-2.5-flash` | VLM model ID |
+| `--dry-run` | No | off | Print the request that would be sent (image data elided); no API call |
 
 ## Examples
 

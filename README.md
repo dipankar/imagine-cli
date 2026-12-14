@@ -112,6 +112,9 @@ All commands output JSON by default. Use `--human` for formatted tables.
 | `imagine config set <key> <value>` | Set a config value |
 | `imagine mcp` | Run as MCP server over stdio |
 | `imagine install-skill` | Install Claude Code skill |
+| `imagine completions <shell>` | Print a shell completion script |
+
+Errors are a JSON object on stderr (`{"error": {"code", "message", "hint"}}`) with exit codes 0 ok, 1 general, 2 auth, 3 API, 4 invalid arguments, 5 rate limited, 6 network/timeout. `generate`, `edit` and `describe` accept `--dry-run` to print the request and a cost estimate without calling the API. See [agent usage](documentation/docs/integration/agent-usage.md).
 
 ## Prompt Examples
 

@@ -16,6 +16,7 @@ imagine generate --prompt <text> [--model <id>] [--aspect-ratio <ratio>] [--size
 | `--size` | No | `1K` | Image size preset |
 | `--output`, `-o` | No | Auto-generated | Output file path |
 | `--seed` | No | -- | Random seed for reproducible results |
+| `--dry-run` | No | off | Print the request that would be sent and a cost estimate; no API call, nothing billed |
 
 !!! note
     If `--model` is not provided, the default model from `~/.imagine/config.toml` is used. If no default is configured, the command returns an error.
@@ -96,12 +97,12 @@ imagine generate \
 
 ## Image Sizes
 
-| Size | Scale Factor | Approx. Resolution (1:1) |
+| Size | Scale Factor (per side) | Approx. Resolution (1:1) |
 |------|-------------|-------------------------|
-| `0.5K` | 0.5x | ~724 x 724 |
+| `0.5K` | 0.5x | ~512 x 512 |
 | `1K` | 1.0x (default) | 1024 x 1024 |
-| `2K` | 2.0x | ~1448 x 1448 |
-| `4K` | 4.0x | ~2048 x 2048 |
+| `2K` | 2.0x | ~2048 x 2048 |
+| `4K` | 4.0x | ~4096 x 4096 |
 
 !!! warning
     Not all models support all sizes. Use `imagine models info <model_id>` to check supported sizes for a specific model. The `0.5K` size is only available on Gemini models.

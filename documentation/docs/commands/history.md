@@ -89,6 +89,7 @@ imagine history stats
   "total_generations": 47,
   "total_edits": 12,
   "total_cost_usd": 0.284500,
+  "entries_without_cost": 0,
   "model_breakdown": [
     {
       "model": "google/gemini-3.1-flash-image-preview",
@@ -111,4 +112,6 @@ imagine history stats
 
 ## Storage
 
-History is stored at `~/.imagine/history.json`. The maximum number of entries is controlled by the `max_history_entries` config key (default: 1000). Oldest entries are pruned when the limit is reached.
+`total_cost_usd` sums the billed cost of entries where it is known; `entries_without_cost` counts entries whose cost could not be retrieved, so when it is non-zero the total is a lower bound. `model_breakdown` is sorted by count (descending), then model ID.
+
+History is stored at `~/.imagine/history.json` (or `$IMAGINE_HOME/history.json`). Writes are atomic and locked, so parallel invocations don't lose entries. The maximum number of entries is controlled by the `max_history_entries` config key (default: 1000). Oldest entries are pruned when the limit is reached.

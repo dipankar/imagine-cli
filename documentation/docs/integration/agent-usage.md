@@ -92,6 +92,11 @@ fi
 | `NO_IMAGE` | Model did not return an image | Try a different model or prompt |
 | `INVALID_ARGUMENT` | Bad flag or missing required argument | Check command syntax |
 | `CONFIG_ERROR` | Config file issue | Run `imagine config init` |
+| `INSUFFICIENT_CREDITS` | Out of OpenRouter credits | Top up, or pick a cheaper model |
+| `RATE_LIMITED` | Still rate limited after automatic retries | Wait, then retry |
+| `TIMEOUT` / `NETWORK_ERROR` | Request timed out / could not connect | Retry; raise `IMAGINE_TIMEOUT_SECS` for slow models |
+
+Every error object also has an optional `hint` field with a suggested fix.
 
 Exit codes:
 
@@ -101,7 +106,11 @@ Exit codes:
 | `1` | General error |
 | `2` | Authentication error |
 | `3` | API/HTTP error |
-| `4` | Invalid arguments |
+| `4` | Invalid arguments (including command-line usage errors) |
+| `5` | Rate limited (HTTP 429 after retries) |
+| `6` | Network error or timeout |
+
+Transient failures are retried automatically with exponential backoff (honouring `Retry-After`): read requests on 429/502/503/504, timeouts and connection errors; billed generation requests only on 429 and connection failures, so a request is never charged twice. Use `--dry-run` on `generate`, `edit` and `describe` to see the exact request and a cost estimate without calling the API.
 
 ## Cost-Aware Generation
 
