@@ -7,6 +7,8 @@ pub struct ModelsResponse {
     pub data: Vec<RawModel>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct RawModel {
     pub id: String,
@@ -24,6 +26,8 @@ pub struct RawModel {
     pub expiration_date: Option<String>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct Architecture {
     pub tokenizer: Option<String>,
@@ -33,6 +37,8 @@ pub struct Architecture {
     pub output_modalities: Option<Vec<String>>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct RawPricing {
     pub prompt: Option<String>,
@@ -43,6 +49,8 @@ pub struct RawPricing {
     pub input_cache_write: Option<String>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct TopProvider {
     pub context_length: Option<u64>,
@@ -72,6 +80,12 @@ pub struct ImageModel {
     pub created: Option<u64>,
 }
 
+/// Model pricing as reported by OpenRouter's `/models` endpoint.
+///
+/// Note: despite the `_per_mtok` suffix (kept for output compatibility), the
+/// token prices are USD **per token**, exactly as OpenRouter reports them.
+/// Multiply by 1,000,000 for USD per million tokens. A negative value (OpenRouter
+/// uses `-1`) means the price is variable, e.g. for router models.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelPricing {
     pub prompt_per_mtok: Option<f64>,
@@ -179,6 +193,8 @@ pub struct EndpointsResponse {
     pub data: EndpointsData,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct EndpointsData {
     pub id: Option<String>,
@@ -292,6 +308,14 @@ pub struct ChatCompletionRequest {
     pub stream: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<i64>,
+    /// OpenRouter usage accounting: asks for `usage.cost` in the response.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<UsageOptions>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UsageOptions {
+    pub include: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -331,6 +355,8 @@ pub struct ImageConfig {
 
 // --- Chat Completion Response ---
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChatCompletionResponse {
     pub id: Option<String>,
@@ -339,6 +365,8 @@ pub struct ChatCompletionResponse {
     pub usage: Option<Usage>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct Choice {
     pub index: Option<u32>,
@@ -346,6 +374,8 @@ pub struct Choice {
     pub finish_reason: Option<String>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct ResponseMessage {
     pub role: Option<String>,
@@ -353,6 +383,8 @@ pub struct ResponseMessage {
     pub images: Option<Vec<ImageOutput>>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImageOutput {
     #[serde(rename = "type")]
@@ -370,6 +402,9 @@ pub struct Usage {
     pub prompt_tokens: Option<u64>,
     pub completion_tokens: Option<u64>,
     pub total_tokens: Option<u64>,
+    /// Billed cost in USD (present when usage accounting is enabled).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<f64>,
 }
 
 // --- Generation Stats ---
@@ -379,6 +414,8 @@ pub struct GenerationStatsResponse {
     pub data: Option<GenerationStats>,
 }
 
+// Mirrors the API schema; not every field is used.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct GenerationStats {
     pub id: Option<String>,
@@ -450,6 +487,9 @@ pub struct CostBreakdown {
     pub input_cost: Option<f64>,
     pub output_cost: Option<f64>,
     pub image_surcharge: Option<f64>,
+    /// Flat per-request fee, when the model has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_fee: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

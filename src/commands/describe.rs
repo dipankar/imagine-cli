@@ -16,6 +16,7 @@ pub async fn run(
     input: &str,
     prompt: Option<&str>,
     model: Option<&str>,
+    dry_run: bool,
 ) -> Result<()> {
     let model_id = model
         .or(config.defaults.vlm_model.as_deref())
@@ -52,46 +53,34 @@ pub async fn run(
         image_config: None,
         stream: None,
         seed: None,
+        usage: Some(UsageOptions { include: true }),
     };
+
+    if dry_run {
+        let out = crate::commands::generate::dry_run_output(client.base_url(), &request, None);
+        output::print_json(&out);
+        return Ok(());
+    }
 
     let start = Instant::now();
     let response = client.chat_completion(&request).await?;
     let elapsed = start.elapsed().as_millis() as u64;
 
-    let choices = response.choices.as_ref().ok_or_else(|| {
-        ImagineError::Api {
-            code: 500,
-            message: "No response from model".to_string(),
-        }
-    })?;
-    let choice = choices.first().ok_or_else(|| {
-        ImagineError::Api {
-            code: 500,
-            message: "Empty choices in response".to_string(),
-        }
-    })?;
-    let message = choice.message.as_ref().ok_or_else(|| {
-        ImagineError::Api {
-            code: 500,
-            message: "No message in response".to_string(),
-        }
-    })?;
+    let text_response = response
+        .choices
+        .as_ref()
+        .and_then(|c| c.first())
+        .and_then(|c| c.message.as_ref())
+        .and_then(|m| m.content.clone())
+        .ok_or_else(|| ImagineError::Api {
+            code: 502,
+            message: "Model returned no message content".to_string(),
+        })?;
 
-    let text_response = message.content.clone().unwrap_or_default();
-
-    let actual_cost = if let Some(gen_id) = &response.id {
-        client
-            .get_generation_stats(gen_id)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|s| s.total_cost)
-    } else {
-        None
-    };
+    let actual_cost = client.actual_cost(&response).await;
 
     let abs_input = std::fs::canonicalize(&input_path)
-        .unwrap_or(input_path.clone())
+        .unwrap_or_else(|_| input_path.clone())
         .to_string_lossy()
         .to_string();
 

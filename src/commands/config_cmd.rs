@@ -3,7 +3,7 @@ use crate::errors::{ImagineError, Result};
 use crate::output;
 
 pub fn show(config: &Config) -> Result<()> {
-    output::print_json(config);
+    output::print_json(&config.redacted_json());
     Ok(())
 }
 
@@ -15,42 +15,55 @@ pub fn set(config: &mut Config, key: &str, value: &str) -> Result<()> {
         "aspect_ratio" | "default_aspect_ratio" => {
             config.defaults.aspect_ratio = Some(value.to_string())
         }
-        "image_size" | "default_image_size" => {
-            config.defaults.image_size = Some(value.to_string())
-        }
+        "image_size" | "default_image_size" => config.defaults.image_size = Some(value.to_string()),
         "output_directory" => config.defaults.output_directory = Some(value.to_string()),
         "models_ttl_hours" => {
-            config.cache.models_ttl_hours = value.parse().map_err(|_| {
-                ImagineError::InvalidArgument(format!("Invalid number: {value}"))
-            })?;
+            config.cache.models_ttl_hours = value
+                .parse()
+                .map_err(|_| ImagineError::InvalidArgument(format!("Invalid number: {value}")))?;
         }
         "max_history_entries" => {
-            config.cache.max_history_entries = value.parse().map_err(|_| {
-                ImagineError::InvalidArgument(format!("Invalid number: {value}"))
-            })?;
+            config.cache.max_history_entries = value
+                .parse()
+                .map_err(|_| ImagineError::InvalidArgument(format!("Invalid number: {value}")))?;
         }
         _ => {
             return Err(ImagineError::InvalidArgument(format!(
-                "Unknown config key: {key}. Valid keys: api_key, default_model, aspect_ratio, image_size, output_directory, models_ttl_hours, max_history_entries"
+                "Unknown config key: {key}. Valid keys: api_key, default_model, vlm_model, aspect_ratio, image_size, output_directory, models_ttl_hours, max_history_entries"
             )));
         }
     }
 
     config.save()?;
+    let shown = if key == "api_key" {
+        crate::config::redact(value)
+    } else {
+        value.to_string()
+    };
     output::print_json(&serde_json::json!({
         "status": "ok",
         "key": key,
-        "value": value
+        "value": shown
     }));
     Ok(())
 }
 
-pub fn init() -> Result<()> {
-    let config = Config::default();
-    config.save()?;
+/// Creates a default config file. An existing file (which may hold the API
+/// key) is left untouched unless `force` is set.
+pub fn init(force: bool) -> Result<()> {
+    let path = Config::config_path();
+    if path.exists() && !force {
+        output::print_json(&serde_json::json!({
+            "status": "exists",
+            "path": path.to_string_lossy(),
+            "message": "Config already exists; left unchanged. Use --force to overwrite."
+        }));
+        return Ok(());
+    }
+    Config::default().save()?;
     output::print_json(&serde_json::json!({
         "status": "ok",
-        "path": Config::config_path().to_string_lossy()
+        "path": path.to_string_lossy()
     }));
     Ok(())
 }

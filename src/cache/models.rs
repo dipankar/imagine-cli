@@ -32,8 +32,7 @@ impl ModelCache {
     }
 
     pub fn save_vlm(models: &[RawModel], ttl_hours: u64) -> Result<Vec<ImageModel>> {
-        let image_models: Vec<ImageModel> =
-            models.iter().map(|m| m.to_image_model()).collect();
+        let image_models: Vec<ImageModel> = models.iter().map(|m| m.to_image_model()).collect();
 
         let cache = ModelCache {
             fetched_at: Utc::now(),
@@ -67,8 +66,7 @@ impl ModelCache {
     }
 
     pub fn save(models: &[RawModel], ttl_hours: u64) -> Result<Vec<ImageModel>> {
-        let image_models: Vec<ImageModel> =
-            models.iter().map(|m| m.to_image_model()).collect();
+        let image_models: Vec<ImageModel> = models.iter().map(|m| m.to_image_model()).collect();
 
         let cache = ModelCache {
             fetched_at: Utc::now(),

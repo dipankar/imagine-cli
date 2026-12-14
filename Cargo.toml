@@ -27,3 +27,8 @@ dirs = "6"
 uuid = { version = "1", features = ["v4"] }
 rmcp = { version = "0.16", features = ["server", "transport-io", "macros"] }
 schemars = "1"
+clap_complete = "4"
+
+[dev-dependencies]
+wiremock = "0.6"
+tempfile = "3"

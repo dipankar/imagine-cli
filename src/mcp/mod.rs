@@ -4,7 +4,6 @@ mod tools;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ServerCapabilities, ServerInfo};
-use rmcp::schemars;
 use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 
 use tools::*;
@@ -37,7 +36,10 @@ impl ImagineServer {
         Parameters(params): Parameters<ModelsListParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
         let mut args = vec!["models".to_string(), "list".to_string()];
-        args.push(format!("--type={}", params.r#type.as_deref().unwrap_or("image")));
+        args.push(format!(
+            "--type={}",
+            params.r#type.as_deref().unwrap_or("image")
+        ));
         if let Some(ref sort) = params.sort {
             args.push(format!("--sort={sort}"));
         }
@@ -55,7 +57,11 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<ModelsSearchParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let mut args = vec!["models".to_string(), "search".to_string(), params.query.clone()];
+        let mut args = vec![
+            "models".to_string(),
+            "search".to_string(),
+            params.query.clone(),
+        ];
         if let Some(ref t) = params.r#type {
             args.push(format!("--type={t}"));
         }
@@ -70,7 +76,11 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<ModelsInfoParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let args = vec!["models".to_string(), "info".to_string(), params.model_id.clone()];
+        let args = vec![
+            "models".to_string(),
+            "info".to_string(),
+            params.model_id.clone(),
+        ];
         runner::run_imagine_owned(&args).await
     }
 
@@ -103,7 +113,10 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<GenerateParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let mut args = vec!["generate".to_string(), format!("--prompt={}", params.prompt)];
+        let mut args = vec![
+            "generate".to_string(),
+            format!("--prompt={}", params.prompt),
+        ];
         if let Some(ref m) = params.model {
             args.push(format!("--model={m}"));
         }

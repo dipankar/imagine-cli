@@ -1,6 +1,7 @@
 use crate::api::client::OpenRouterClient;
 use crate::api::types::{EndpointSummary, ImageModel, ModelDetail};
 use crate::cache::models::ModelCache;
+use crate::commands::cost::reference_cost;
 use crate::config::Config;
 use crate::errors::Result;
 use crate::output;
@@ -25,12 +26,14 @@ pub async fn list(
     };
 
     match sort {
+        // Sort by the estimated cost of a default 1:1 1K image, so per-image
+        // and per-token priced models are compared on the same basis.
         "price" => filtered.sort_by(|a, b| {
-            let cost_a = cheapest_cost(&a);
-            let cost_b = cheapest_cost(&b);
-            cost_a.partial_cmp(&cost_b).unwrap_or(std::cmp::Ordering::Equal)
+            reference_cost(a)
+                .total_cmp(&reference_cost(b))
+                .then_with(|| a.id.cmp(&b.id))
         }),
-        "newest" => filtered.sort_by(|a, b| b.created.cmp(&a.created)),
+        "newest" => filtered.sort_by_key(|m| std::cmp::Reverse(m.created)),
         _ => filtered.sort_by(|a, b| a.name.cmp(&b.name)),
     }
 
@@ -83,7 +86,9 @@ pub async fn info(
 ) -> Result<()> {
     // Try image models first, then VLM models
     let mut all_models = get_image_models(client, config, false).await?;
-    let vlm = get_vlm_models(client, config, false).await.unwrap_or_default();
+    let vlm = get_vlm_models(client, config, false)
+        .await
+        .unwrap_or_default();
     all_models.extend(vlm);
     let model = all_models
         .into_iter()
@@ -91,10 +96,7 @@ pub async fn info(
         .ok_or_else(|| crate::errors::ImagineError::ModelNotFound(model_id.to_string()))?;
 
     // Fetch endpoint data for live performance metrics
-    let slug = model
-        .canonical_slug
-        .as_deref()
-        .unwrap_or(&model.id);
+    let slug = model.canonical_slug.as_deref().unwrap_or(&model.id);
     let endpoints_data = client.fetch_model_endpoints(slug).await.ok();
 
     let detail = build_model_detail(&model, endpoints_data.as_ref());
@@ -177,7 +179,13 @@ fn build_model_detail(
     let description = model.description.as_deref().unwrap_or("");
     let strengths = extract_strengths(&model.id, description);
     let best_for = extract_best_for(&model.id, description, model);
-    let search_keywords = build_search_keywords(&model.id, &provider, &model_family, &model_variant, description);
+    let search_keywords = build_search_keywords(
+        &model.id,
+        &provider,
+        &model_family,
+        &model_variant,
+        description,
+    );
 
     // Extract endpoint summaries with live perf data
     let mut endpoint_summaries = Vec::new();
@@ -253,13 +261,22 @@ fn parse_model_identity(id: &str, name: &str) -> (String, String, String) {
         s if s.contains("gpt-5-image") => ("GPT-5 Image".into(), "Full".into()),
         s if s.contains("seedream") => ("Seedream".into(), "4.5".into()),
         s if s.contains("riverflow-v2-pro") => ("Riverflow V2".into(), "Pro".into()),
-        s if s.contains("riverflow-v2-fast-preview") => ("Riverflow V2".into(), "Fast Preview".into()),
+        s if s.contains("riverflow-v2-fast-preview") => {
+            ("Riverflow V2".into(), "Fast Preview".into())
+        }
         s if s.contains("riverflow-v2-fast") => ("Riverflow V2".into(), "Fast".into()),
         s if s.contains("riverflow-v2-max") => ("Riverflow V2".into(), "Max Preview".into()),
-        s if s.contains("riverflow-v2-standard") => ("Riverflow V2".into(), "Standard Preview".into()),
+        s if s.contains("riverflow-v2-standard") => {
+            ("Riverflow V2".into(), "Standard Preview".into())
+        }
         s if s.contains("auto") => ("Auto Router".into(), "Auto".into()),
         _ => {
-            let variant = name.split(':').last().unwrap_or(name).trim().to_string();
+            let variant = name
+                .split(':')
+                .next_back()
+                .unwrap_or(name)
+                .trim()
+                .to_string();
             (variant.clone(), "default".into())
         }
     };
@@ -302,26 +319,16 @@ fn extract_strengths(id: &str, description: &str) -> Vec<String> {
     }
 
     // Add model-specific known strengths
-    match id {
-        s if s.contains("gemini") => {
-            if !strengths.contains(&"image editing".to_string()) {
-                strengths.push("image editing".to_string());
-            }
-            if !strengths.contains(&"multimodal reasoning".to_string()) {
-                strengths.push("multimodal reasoning".to_string());
-            }
+    let extra: &[&str] = match id {
+        s if s.contains("gemini") => &["image editing", "multimodal reasoning"],
+        s if s.contains("flux") => &["prompt adherence"],
+        s if s.contains("gpt-5") => &["instruction following"],
+        _ => &[],
+    };
+    for label in extra {
+        if !strengths.iter().any(|s| s == label) {
+            strengths.push(label.to_string());
         }
-        s if s.contains("flux") => {
-            if !strengths.contains(&"prompt adherence".to_string()) {
-                strengths.push("prompt adherence".to_string());
-            }
-        }
-        s if s.contains("gpt-5") => {
-            if !strengths.contains(&"instruction following".to_string()) {
-                strengths.push("instruction following".to_string());
-            }
-        }
-        _ => {}
     }
 
     strengths
@@ -400,7 +407,9 @@ fn build_search_keywords(
     let base_name = match id {
         s if s.contains("gemini-3.1-flash-image") => "Gemini 3.1 Flash image generation",
         s if s.contains("gemini-3-pro-image") => "Gemini 3 Pro image generation",
-        s if s.contains("gemini-2.5-flash-image") => "Gemini 2.5 Flash Nano Banana image generation",
+        s if s.contains("gemini-2.5-flash-image") => {
+            "Gemini 2.5 Flash Nano Banana image generation"
+        }
         s if s.contains("flux.2-pro") => "FLUX.2 Pro Black Forest Labs",
         s if s.contains("flux.2-max") => "FLUX.2 Max Black Forest Labs",
         s if s.contains("flux.2-flex") => "FLUX.2 Flex Black Forest Labs",
@@ -449,7 +458,9 @@ fn build_search_keywords(
     if description.to_lowercase().contains("editing") {
         keywords.push(format!("{base_name} image editing examples"));
     }
-    if description.to_lowercase().contains("text rendering") || description.to_lowercase().contains("typography") {
+    if description.to_lowercase().contains("text rendering")
+        || description.to_lowercase().contains("typography")
+    {
         keywords.push(format!("{base_name} text rendering quality"));
     }
 
@@ -460,13 +471,9 @@ fn build_search_keywords(
     keywords
 }
 
-fn cheapest_cost(model: &ImageModel) -> f64 {
-    model
-        .pricing
-        .image_per_image
-        .or(model.pricing.completion_per_mtok)
-        .or(model.pricing.prompt_per_mtok)
-        .unwrap_or(f64::MAX)
+/// OpenRouter reports token prices in USD per token; show USD per million.
+fn per_mtok(per_token: f64) -> f64 {
+    per_token * 1_000_000.0
 }
 
 fn print_models_table(models: &[ImageModel]) {
@@ -474,12 +481,11 @@ fn print_models_table(models: &[ImageModel]) {
     let rows: Vec<Vec<String>> = models
         .iter()
         .map(|m| {
-            let price = if let Some(img) = m.pricing.image_per_image {
-                format!("${:.4}/img", img)
-            } else if let Some(comp) = m.pricing.completion_per_mtok {
-                format!("${:.6}/Mtok", comp)
-            } else {
-                "N/A".to_string()
+            let price = match (m.pricing.image_per_image, m.pricing.completion_per_mtok) {
+                (Some(img), _) if img > 0.001 => format!("${:.4}/img", img),
+                (_, Some(comp)) if comp >= 0.0 => format!("${:.2}/Mtok out", per_mtok(comp)),
+                (_, Some(_)) => "variable".to_string(),
+                _ => "N/A".to_string(),
             };
 
             vec![
@@ -508,8 +514,14 @@ fn print_model_detail_human(d: &ModelDetail) {
     println!("Capabilities:");
     println!("  Input:          {}", d.input_modalities.join(", "));
     println!("  Output:         {}", d.output_modalities.join(", "));
-    println!("  Editing:        {}", if d.supports_editing { "yes" } else { "no" });
-    println!("  Text output:    {}", if d.supports_text_output { "yes" } else { "no" });
+    println!(
+        "  Editing:        {}",
+        if d.supports_editing { "yes" } else { "no" }
+    );
+    println!(
+        "  Text output:    {}",
+        if d.supports_text_output { "yes" } else { "no" }
+    );
     println!("  Aspect ratios:  {}", d.supported_aspect_ratios.join(", "));
     println!("  Image sizes:    {}", d.supported_image_sizes.join(", "));
     if let Some(ctx) = d.context_length {
@@ -520,16 +532,16 @@ fn print_model_detail_human(d: &ModelDetail) {
 
     println!("Pricing:");
     if let Some(p) = d.pricing.prompt_per_mtok {
-        println!("  Prompt:         ${}/Mtok", p);
+        println!("  Prompt:         ${}/Mtok", per_mtok(p));
     }
     if let Some(c) = d.pricing.completion_per_mtok {
-        println!("  Completion:     ${}/Mtok", c);
+        println!("  Completion:     ${}/Mtok", per_mtok(c));
     }
     if let Some(i) = d.pricing.image_per_image {
         println!("  Image:          ${}/image", i);
     }
     if let Some(io) = d.image_output_cost {
-        println!("  Image output:   ${}/image", io);
+        println!("  Image output:   {} (provider endpoint price)", io);
     }
     println!();
 
@@ -544,9 +556,17 @@ fn print_model_detail_human(d: &ModelDetail) {
     if !d.endpoints.is_empty() {
         println!("Live Performance:");
         for ep in &d.endpoints {
-            println!("  {} (uptime {:.1}%)", ep.provider, ep.uptime_24h.unwrap_or(0.0));
+            println!(
+                "  {} (uptime {:.1}%)",
+                ep.provider,
+                ep.uptime_24h.unwrap_or(0.0)
+            );
             if let Some(l) = ep.latency_p50_ms {
-                println!("    Latency:    p50={:.0}ms  p90={:.0}ms", l, ep.latency_p90_ms.unwrap_or(0.0));
+                println!(
+                    "    Latency:    p50={:.0}ms  p90={:.0}ms",
+                    l,
+                    ep.latency_p90_ms.unwrap_or(0.0)
+                );
             }
             if let Some(t) = ep.throughput_p50_tps {
                 println!("    Throughput: p50={:.0} tok/s", t);

@@ -5,12 +5,11 @@ pub async fn run_imagine_owned(args: &[String]) -> Result<CallToolResult, rmcp::
         rmcp::ErrorData::internal_error(format!("Cannot find imagine binary: {e}"), None)
     })?;
 
+    // The child inherits the environment (including OPENROUTER_API_KEY when
+    // set). Forcing an empty value here used to mask the config-file key.
     let output = tokio::process::Command::new(&exe)
         .args(args)
-        .env(
-            "OPENROUTER_API_KEY",
-            std::env::var("OPENROUTER_API_KEY").unwrap_or_default(),
-        )
+        .stdin(std::process::Stdio::null())
         .output()
         .await
         .map_err(|e| {

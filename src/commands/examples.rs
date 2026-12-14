@@ -2,7 +2,7 @@ use crate::config::Config;
 use crate::errors::{ImagineError, Result};
 use crate::output;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 const BUNDLED_EXAMPLES: &str = include_str!("../../data/examples.json");
 
@@ -10,7 +10,7 @@ const BUNDLED_EXAMPLES: &str = include_str!("../../data/examples.json");
 pub struct ExamplesDb {
     pub version: String,
     pub updated: String,
-    pub families: HashMap<String, ModelFamily>,
+    pub families: BTreeMap<String, ModelFamily>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -120,14 +120,12 @@ fn load_examples() -> Result<ExamplesDb> {
     let cache_path = Config::cache_dir().join("examples.json");
     if cache_path.exists() {
         let contents = std::fs::read_to_string(&cache_path)?;
-        let db: ExamplesDb = serde_json::from_str(&contents)
-            .map_err(|e| ImagineError::Json(e))?;
+        let db: ExamplesDb = serde_json::from_str(&contents).map_err(ImagineError::Json)?;
         return Ok(db);
     }
 
     // Fall back to bundled
-    let db: ExamplesDb = serde_json::from_str(BUNDLED_EXAMPLES)
-        .map_err(|e| ImagineError::Json(e))?;
+    let db: ExamplesDb = serde_json::from_str(BUNDLED_EXAMPLES).map_err(ImagineError::Json)?;
     Ok(db)
 }
 
@@ -136,11 +134,8 @@ fn list_families(db: &ExamplesDb) {
         .families
         .iter()
         .map(|(key, family)| {
-            let mut categories: Vec<String> = family
-                .examples
-                .iter()
-                .map(|e| e.category.clone())
-                .collect();
+            let mut categories: Vec<String> =
+                family.examples.iter().map(|e| e.category.clone()).collect();
             categories.sort();
             categories.dedup();
 
@@ -185,7 +180,11 @@ fn filter_examples(
                 }
             }
             if let Some(ref tag) = tag_lower {
-                if !ex.tags.iter().any(|t| t.to_lowercase().contains(tag.as_str())) {
+                if !ex
+                    .tags
+                    .iter()
+                    .any(|t| t.to_lowercase().contains(tag.as_str()))
+                {
                     continue;
                 }
             }

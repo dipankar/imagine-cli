@@ -1,6 +1,6 @@
 use crate::errors::{ImagineError, Result};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Config {
@@ -64,29 +64,60 @@ impl Config {
             Config::default()
         };
 
-        // Env var overrides config file
-        if let Ok(key) = std::env::var("OPENROUTER_API_KEY") {
+        // A non-empty env var overrides the config file. An empty one is
+        // ignored so it can't mask a key stored in the config file.
+        if let Some(key) = env_api_key() {
             config.api.api_key = Some(key);
         }
 
         Ok(config)
     }
 
+    /// Writes the config file with owner-only permissions (0600 on Unix),
+    /// since it can hold the API key. The env-var key is never persisted
+    /// unless it was also set via `config set`.
     pub fn save(&self) -> Result<()> {
-        let config_path = Self::config_path();
-        if let Some(parent) = config_path.parent() {
-            std::fs::create_dir_all(parent)?;
+        let mut to_save = self.clone();
+        if let Some(env_key) = env_api_key() {
+            if to_save.api.api_key.as_deref() == Some(env_key.as_str()) {
+                to_save.api.api_key = Self::load_file_key();
+            }
         }
-        let contents = toml::to_string_pretty(self)
+        let contents = toml::to_string_pretty(&to_save)
             .map_err(|e| ImagineError::Config(format!("Failed to serialize config: {e}")))?;
-        std::fs::write(&config_path, contents)?;
-        Ok(())
+        write_atomic(&Self::config_path(), &contents, true)
+    }
+
+    fn load_file_key() -> Option<String> {
+        let contents = std::fs::read_to_string(Self::config_path()).ok()?;
+        let cfg: Config = toml::from_str(&contents).ok()?;
+        cfg.api.api_key
+    }
+
+    /// Where the active API key comes from: "env", "config" or "none".
+    pub fn api_key_source(&self) -> &'static str {
+        match (&self.api.api_key, env_api_key()) {
+            (None, _) => "none",
+            (Some(k), Some(e)) if *k == e => "env",
+            _ => "config",
+        }
+    }
+
+    /// The config as JSON with the API key redacted, for `config show`.
+    pub fn redacted_json(&self) -> serde_json::Value {
+        let mut v = serde_json::to_value(self).unwrap_or_default();
+        if let Some(key) = self.api.api_key.as_deref() {
+            v["api"]["api_key"] = serde_json::Value::String(redact(key));
+        }
+        v["api"]["api_key_source"] = self.api_key_source().into();
+        v
     }
 
     pub fn api_key(&self) -> Result<&str> {
         self.api
             .api_key
             .as_deref()
+            .filter(|k| !k.trim().is_empty())
             .ok_or_else(|| {
                 ImagineError::Auth(
                     "No API key found. Set OPENROUTER_API_KEY or run 'imagine config set api_key <key>'"
@@ -95,7 +126,11 @@ impl Config {
             })
     }
 
+    /// `~/.imagine`, or `$IMAGINE_HOME` when set.
     pub fn imagine_dir() -> PathBuf {
+        if let Some(dir) = std::env::var_os("IMAGINE_HOME").filter(|d| !d.is_empty()) {
+            return PathBuf::from(dir);
+        }
         dirs::home_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join(".imagine")
@@ -110,10 +145,7 @@ impl Config {
     }
 
     pub fn default_output_dir(&self) -> &str {
-        self.defaults
-            .output_directory
-            .as_deref()
-            .unwrap_or(".")
+        self.defaults.output_directory.as_deref().unwrap_or(".")
     }
 
     pub fn default_aspect_ratio(&self) -> &str {
@@ -122,5 +154,95 @@ impl Config {
 
     pub fn default_image_size(&self) -> &str {
         self.defaults.image_size.as_deref().unwrap_or("1K")
+    }
+}
+
+fn env_api_key() -> Option<String> {
+    std::env::var("OPENROUTER_API_KEY")
+        .ok()
+        .filter(|k| !k.trim().is_empty())
+}
+
+/// Shows only enough of a secret to recognise it: `sk-or-...abcd`.
+pub fn redact(secret: &str) -> String {
+    let chars: Vec<char> = secret.chars().collect();
+    if chars.len() <= 12 {
+        return "***".to_string();
+    }
+    let head: String = chars[..6].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}...{tail}")
+}
+
+/// Writes `contents` to `path` via a temp file + rename, so readers never see
+/// a half-written file. With `private`, the file is created 0600 on Unix.
+pub fn write_atomic(path: &Path, contents: &str, private: bool) -> Result<()> {
+    use std::io::Write;
+    let parent = path.parent().unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent)?;
+    let tmp = parent.join(format!(
+        ".{}.{}.tmp",
+        path.file_name().and_then(|n| n.to_str()).unwrap_or("file"),
+        uuid::Uuid::new_v4().simple()
+    ));
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    if private {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    #[cfg(not(unix))]
+    let _ = private;
+    let result = (|| {
+        let mut f = opts.open(&tmp)?;
+        f.write_all(contents.as_bytes())?;
+        f.sync_all()?;
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Ok(result?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redact_hides_most_of_the_key() {
+        assert_eq!(redact("sk-or-v1-0123456789abcdef"), "sk-or-...cdef");
+        assert_eq!(redact("short"), "***");
+    }
+
+    #[test]
+    fn redacted_json_never_contains_the_key() {
+        let mut cfg = Config::default();
+        cfg.api.api_key = Some("sk-or-v1-supersecretvalue1234".into());
+        let out = cfg.redacted_json().to_string();
+        assert!(!out.contains("supersecret"));
+        assert!(out.contains("sk-or-...1234"));
+    }
+
+    #[test]
+    fn blank_api_key_is_treated_as_missing() {
+        let mut cfg = Config::default();
+        cfg.api.api_key = Some("  ".into());
+        assert_eq!(cfg.api_key().unwrap_err().exit_code(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn private_atomic_write_is_0600() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("sub/config.toml");
+        write_atomic(&p, "a = 1", true).unwrap();
+        write_atomic(&p, "a = 2", true).unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "a = 2");
+        let mode = std::fs::metadata(&p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        assert_eq!(std::fs::read_dir(p.parent().unwrap()).unwrap().count(), 1);
     }
 }

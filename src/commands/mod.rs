@@ -2,7 +2,6 @@ pub mod config_cmd;
 pub mod cost;
 pub mod credits;
 pub mod describe;
-pub mod edit;
 pub mod examples;
 pub mod generate;
 pub mod history;
@@ -55,6 +54,9 @@ pub enum Commands {
         /// Random seed for reproducibility
         #[arg(long)]
         seed: Option<i64>,
+        /// Print the request that would be sent (and a cost estimate) without calling the API
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Edit an existing image using AI
     Edit {
@@ -76,6 +78,9 @@ pub enum Commands {
         /// Output file path
         #[arg(long, short)]
         output: Option<String>,
+        /// Print the request that would be sent (and a cost estimate) without calling the API
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Describe/analyze an image using a vision language model
     Describe {
@@ -88,6 +93,9 @@ pub enum Commands {
         /// VLM model ID to use (default: google/gemini-2.5-flash)
         #[arg(long)]
         model: Option<String>,
+        /// Print the request that would be sent without calling the API
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Browse curated prompt examples by model family
     Examples {
@@ -132,6 +140,11 @@ pub enum Commands {
     Mcp,
     /// Install the Claude Code skill for imagine
     InstallSkill,
+    /// Print a shell completion script (bash, zsh, fish, elvish, powershell)
+    Completions {
+        /// Target shell
+        shell: clap_complete::Shell,
+    },
 }
 
 #[derive(Subcommand)]
@@ -194,6 +207,10 @@ pub enum ConfigAction {
         /// Configuration value
         value: String,
     },
-    /// Create default configuration file
-    Init,
+    /// Create default configuration file (leaves an existing one unchanged)
+    Init {
+        /// Overwrite an existing config file
+        #[arg(long)]
+        force: bool,
+    },
 }
