@@ -7,16 +7,16 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 
-A CLI, MCP server and Claude Code skill that let AI agents generate, edit, and analyze images through [OpenRouter](https://openrouter.ai/). Model lists are fetched live from OpenRouter, so you can use any of its image generation models (Gemini, FLUX, GPT-5 Image, Seedream, Riverflow) and any of its vision-capable models.
+A CLI, MCP server and Claude Code skill that let AI agents generate, edit, and analyze images through [OpenRouter](https://openrouter.ai/), and analyze images locally with [Ollama](https://ollama.com/). Model lists are fetched live, so you can use any of OpenRouter's image generation models (Gemini, FLUX, GPT-5 Image, Seedream, Riverflow) and vision-capable models, or any vision model installed in Ollama.
 
-Unofficial. Not affiliated with or endorsed by OpenRouter. You need your own OpenRouter API key.
+Unofficial. Not affiliated with or endorsed by OpenRouter or Ollama. Hosted models need your own OpenRouter API key.
 
 ---
 
 ## Why imagine?
 
 - **Agent-first** -- JSON output by default, structured errors, deterministic exit codes
-- **Cost-aware** -- Estimate costs before generating, track spending over time
+- **Cost-aware** -- Estimate costs before generating; record the billed cost of every call in a local ledger
 - **See and create** -- Generate images, edit photos, *and* analyze images with VLMs
 - **Integration-ready** -- MCP server, Claude Code skill, or plain CLI
 
@@ -56,6 +56,19 @@ imagine edit --model google/gemini-3.1-flash-image-preview \
   --output tokyo_spring.png
 ```
 
+## Providers
+
+| Provider | Use it for | Notes |
+|----------|-----------|-------|
+| `openrouter` (default) | Generation, editing and analysis with hosted models | Billed; supports fallback models and provider routing (`--fallback-model`, `--data-collection deny`, `--provider-sort price`, ...) |
+| `ollama` | Private, local image analysis | Free; needs a running Ollama and a vision model (e.g. `ollama pull qwen2.5vl`). Ollama's API cannot generate images, so `generate`/`edit` report `UNSUPPORTED_BY_PROVIDER` |
+
+```bash
+imagine analyze --provider ollama --input photo.jpg --fields subject,setting
+```
+
+Select with `--provider`, `IMAGINE_PROVIDER`, or `imagine config set provider ollama`. See [Providers](documentation/docs/providers.md).
+
 ## Integration
 
 ### MCP Server
@@ -74,7 +87,7 @@ Run `imagine` as an MCP tool provider for Claude Desktop, Claude Code, or any MC
 }
 ```
 
-Exposes 10 tools: `imagine_models_list`, `imagine_models_search`, `imagine_models_info`, `imagine_cost`, `imagine_generate`, `imagine_edit`, `imagine_describe`, `imagine_examples`, `imagine_credits`, `imagine_history`.
+Exposes 11 tools: `imagine_models_list`, `imagine_models_search`, `imagine_models_info`, `imagine_cost`, `imagine_generate`, `imagine_edit`, `imagine_describe`, `imagine_account`, `imagine_examples`, `imagine_credits`, `imagine_history`. Most take an optional `provider`.
 
 ### Claude Code Skill
 
@@ -93,7 +106,7 @@ All commands output JSON by default. Use `--human` for formatted tables.
 | Command | Description |
 |---------|-------------|
 | **See** | |
-| `imagine describe` | Analyze/describe an image with a VLM |
+| `imagine describe` (or `analyze`) | Analyze/describe an image with a VLM; `--fields` for JSON output |
 | `imagine models list --type vlm` | List vision language models available on OpenRouter |
 | **Create** | |
 | `imagine generate` | Generate an image from a text prompt |
@@ -101,12 +114,13 @@ All commands output JSON by default. Use `--human` for formatted tables.
 | `imagine models list` | List image generation models available on OpenRouter |
 | **Plan** | |
 | `imagine cost <model>` | Estimate generation cost before committing |
-| `imagine credits` | Check remaining API credits |
+| `imagine account` | Key limits, usage and credits (OpenRouter) or Ollama status |
+| `imagine credits` | Check remaining OpenRouter credits |
 | `imagine models info <model>` | Model details, pricing, strengths, search keywords |
 | `imagine examples [family]` | Browse 58 curated prompts by model family |
 | **Track** | |
-| `imagine history` | View past generations |
-| `imagine history stats` | Cost and usage statistics |
+| `imagine history` | Spend ledger: generations, edits and analyses |
+| `imagine history stats` | Cost and usage by model and provider |
 | **Configure** | |
 | `imagine config show` | Show current configuration |
 | `imagine config set <key> <value>` | Set a config value |
@@ -175,6 +189,13 @@ output_directory = "."
 [cache]
 models_ttl_hours = 24
 max_history_entries = 1000
+
+[openrouter]                # optional routing preferences
+data_collection = "deny"
+sort = "price"
+
+[ollama]
+host = "http://localhost:11434"   # or OLLAMA_HOST
 ```
 
 ## Supported Models

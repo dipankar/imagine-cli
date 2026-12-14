@@ -136,7 +136,10 @@ Returned by `imagine generate` and `imagine edit`.
 ```json
 {
   "status": "success",
+  "provider": "openrouter",
   "model": "string",
+  "served_model": "string (only when a fallback model served the request)",
+  "served_by": "string | absent (upstream provider)",
   "prompt": "string",
   "output_path": "string | null",
   "file_size_bytes": 1048576,
@@ -149,6 +152,7 @@ Returned by `imagine generate` and `imagine edit`.
     "total_tokens": 1025
   },
   "actual_cost_usd": 0.003200,
+  "cost_source": "generation_stats | usage",
   "generation_time_ms": 8500,
   "text_response": "string | null",
   "was_edit": false,
@@ -165,6 +169,7 @@ Returned by `imagine generate` and `imagine edit`.
 | `generation_id` | OpenRouter generation ID (used to fetch actual cost) |
 | `usage` | Token usage breakdown |
 | `actual_cost_usd` | Real cost charged by OpenRouter |
+| `cost_source` | `generation_stats` (from `GET /generation`) or `usage` (from the response) |
 | `generation_time_ms` | Wall-clock time for the generation |
 | `text_response` | Optional text returned alongside the image (Gemini, GPT-5) |
 | `was_edit` | `true` for edit operations, `false` for generation |
@@ -177,16 +182,20 @@ Returned by `imagine describe`.
 ```json
 {
   "status": "success",
+  "provider": "openrouter | ollama",
   "model": "string",
   "input_image": "string",
   "prompt": "string",
   "response": "string",
+  "structured": "object (only with --fields or --schema)",
+  "generation_id": "string | absent",
   "usage": {
     "prompt_tokens": 258,
     "completion_tokens": 150,
     "total_tokens": 408
   },
   "actual_cost_usd": 0.000150,
+  "cost_source": "generation_stats | usage | local",
   "generation_time_ms": 2100
 }
 ```
@@ -195,6 +204,7 @@ Returned by `imagine describe`.
 |-------|-------------|
 | `response` | The model's text analysis of the image |
 | `input_image` | Absolute path to the analyzed image |
+| `structured` | Parsed JSON object when structured output was requested |
 
 ## HistoryEntry
 
@@ -212,7 +222,9 @@ Returned by `imagine history` (as an array) and `imagine history last` (single o
   "cost_usd": 0.003200,
   "was_edit": false,
   "source_image": "string | null",
-  "status": "success"
+  "status": "success",
+  "provider": "openrouter | ollama (absent on older entries)",
+  "kind": "generate | edit | analyze (absent on older entries)"
 }
 ```
 
@@ -250,3 +262,5 @@ Errors are output to **stderr** as JSON. The process exits with a non-zero exit 
 | `JSON_ERROR` | 1 | Failed to parse JSON response |
 | `BASE64_ERROR` | 1 | Failed to decode base64 image data |
 | `TOML_ERROR` | 1 | Failed to parse config file |
+| `UNSUPPORTED_BY_PROVIDER` | 4 | The selected provider cannot do this (e.g. image generation on Ollama) |
+| `PROVIDER_UNAVAILABLE` | 6 | Ollama is not reachable |

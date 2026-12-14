@@ -132,6 +132,28 @@ export OPENROUTER_API_KEY="sk-or-v1-..."
 | `IMAGINE_TIMEOUT_SECS` | `180` | Per-request timeout |
 | `IMAGINE_MAX_RETRIES` | `3` | Retries for transient failures |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | API base URL (for proxies and testing) |
+| `IMAGINE_PROVIDER` | `openrouter` | Provider: `openrouter` or `ollama` |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server address |
+
+## Provider Settings
+
+```toml
+[defaults]
+provider = "openrouter"        # or "ollama"
+
+[openrouter]
+fallback_models = ["black-forest-labs/flux.2-pro"]
+provider_order = ["google-ai-studio"]
+allow_fallbacks = true
+data_collection = "deny"       # only providers that don't store or train on data
+sort = "price"                 # or "throughput", "latency"
+
+[ollama]
+host = "http://localhost:11434"
+vlm_model = "qwen2.5vl:7b"
+```
+
+Set them with `imagine config set <key> <value>`: `provider`, `openrouter.fallback_models` and `openrouter.provider_order` (comma-separated), `openrouter.allow_fallbacks`, `openrouter.data_collection`, `openrouter.sort`, `ollama.host`, `ollama.vlm_model`. See [Providers](../providers.md).
 
 ## Data Storage Locations
 

@@ -18,6 +18,8 @@ imagine edit --input <path> --prompt <text> [--model <id>] [--aspect-ratio <rati
 | `--output`, `-o` | No | Auto-generated | Output file path |
 | `--dry-run` | No | off | Print the request that would be sent (image data elided) and a cost estimate; no API call |
 
+The OpenRouter routing flags from [generate](generate.md) apply here too. Editing needs the OpenRouter provider.
+
 !!! warning
     The model must support image input and image output (editing). Use `imagine models list --capability edit` to find compatible models.
 

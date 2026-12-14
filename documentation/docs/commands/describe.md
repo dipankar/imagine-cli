@@ -1,9 +1,9 @@
 # Describe Command
 
-Analyze or describe an image using a vision language model (VLM).
+Analyze or describe an image using a vision language model (VLM). `imagine analyze` is an alias.
 
 ```bash
-imagine describe --input <path> [--prompt <text>] [--model <id>]
+imagine describe --input <path> [--prompt <text>] [--model <id>] [--fields a,b | --schema <json|file>] [--provider openrouter|ollama]
 ```
 
 ## Flags
@@ -12,10 +12,25 @@ imagine describe --input <path> [--prompt <text>] [--model <id>]
 |------|----------|---------|-------------|
 | `--input`, `-i` | Yes | -- | Path to the input image |
 | `--prompt` | No | `"Describe this image in detail."` | Question or instruction about the image |
-| `--model` | No | `google/gemini-2.5-flash` | VLM model ID |
+| `--model` | No | `google/gemini-2.5-flash` (OpenRouter); first local vision model (Ollama) | VLM model ID |
+| `--fields` | No | -- | Comma-separated field names; the reply is requested as a JSON object with these string fields and returned parsed in `structured` |
+| `--schema` | No | -- | JSON Schema (inline JSON or a file path) for structured output; alternative to `--fields` |
+| `--provider` | No | `openrouter` | `ollama` runs the analysis locally at no cost (see [Providers](../providers.md)) |
 | `--dry-run` | No | off | Print the request that would be sent (image data elided); no API call |
 
+OpenRouter routing flags (`--fallback-model`, `--provider-order`, `--no-provider-fallbacks`, `--data-collection`, `--provider-sort`) are accepted too; see [Providers](../providers.md).
+
+Each analysis is recorded in the history ledger (`kind: "analyze"`) with its cost.
+
 ## Examples
+
+**Structured output:**
+
+```bash
+imagine analyze --input product.jpg --fields name,color,material
+```
+
+The parsed object is in `structured`; the raw reply stays in `response`.
 
 **Describe an image:**
 

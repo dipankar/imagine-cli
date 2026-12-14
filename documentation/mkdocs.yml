@@ -28,6 +28,7 @@ theme:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Providers: providers.md
   - Commands:
       - Models: commands/models.md
       - Generate: commands/generate.md

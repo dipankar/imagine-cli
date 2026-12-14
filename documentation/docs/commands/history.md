@@ -89,6 +89,7 @@ imagine history stats
   "total_generations": 47,
   "total_edits": 12,
   "total_cost_usd": 0.284500,
+  "total_analyses": 5,
   "entries_without_cost": 0,
   "model_breakdown": [
     {
@@ -111,6 +112,8 @@ imagine history stats
 ```
 
 ## Storage
+
+`history` is the spend ledger: generations, edits and analyses (`describe`), each with `provider` and `kind` (`generate`, `edit` or `analyze`; entries written by older versions have neither). `total_generations` counts generations and edits, `total_analyses` counts analyses, and `provider_breakdown` gives count and cost per provider (Ollama entries cost 0). `history last` shows the most recent generation or edit.
 
 `total_cost_usd` sums the billed cost of entries where it is known; `entries_without_cost` counts entries whose cost could not be retrieved, so when it is non-zero the total is a lower bound. `model_breakdown` is sorted by count (descending), then model ID.
 

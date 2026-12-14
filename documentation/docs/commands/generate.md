@@ -17,6 +17,13 @@ imagine generate --prompt <text> [--model <id>] [--aspect-ratio <ratio>] [--size
 | `--output`, `-o` | No | Auto-generated | Output file path |
 | `--seed` | No | -- | Random seed for reproducible results |
 | `--dry-run` | No | off | Print the request that would be sent and a cost estimate; no API call, nothing billed |
+| `--fallback-model` | No | config | Fallback model, repeatable (OpenRouter `models`) |
+| `--provider-order` | No | config | Comma-separated upstream provider slugs to try in order |
+| `--no-provider-fallbacks` | No | off | Use only the providers in `--provider-order` |
+| `--data-collection` | No | config | `deny` restricts to providers that don't store or train on data |
+| `--provider-sort` | No | config | `price`, `throughput` or `latency` |
+
+Image generation needs the OpenRouter provider; with `--provider ollama` it fails with `UNSUPPORTED_BY_PROVIDER`. The output's `actual_cost_usd` is the billed cost (`cost_source` says whether it came from OpenRouter's generation stats or the response's usage), `served_model` appears when a fallback model was used, and `served_by` names the upstream provider.
 
 !!! note
     If `--model` is not provided, the default model from `~/.imagine/config.toml` is used. If no default is configured, the command returns an error.

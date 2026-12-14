@@ -6,15 +6,22 @@ allowed-tools: Bash(imagine *)
 
 # Imagine - AI Image Generation & Vision CLI
 
-You have access to `imagine`, a CLI for AI image generation, editing, and vision analysis via OpenRouter.
+You have access to `imagine`, a CLI for AI image generation, editing, and vision analysis. It has two providers:
+
+- **openrouter** (default): hosted models for generation, editing and analysis. Billed per use.
+- **ollama**: local vision models for analysis only (`describe`/`analyze`). Free and private; Ollama cannot generate or edit images.
+
+Pick the provider with `--provider openrouter|ollama` (or `IMAGINE_PROVIDER`). Prefer `--provider ollama` for analysing private images when Ollama is installed.
 
 ## Setup Check
 
 Before using imagine, verify it's configured:
 ```bash
-imagine credits
+imagine account                     # OpenRouter key limits and credits
+imagine account --provider ollama   # Is the local Ollama server reachable?
 ```
-If AUTH_ERROR, the user needs: `export OPENROUTER_API_KEY="sk-or-..."` or `imagine config set api_key "sk-or-..."`
+If AUTH_ERROR, the user needs: `export OPENROUTER_API_KEY="sk-or-..."` or `imagine config set api_key "sk-or-..."`.
+If PROVIDER_UNAVAILABLE, Ollama is not running: `ollama serve` (or set `OLLAMA_HOST`).
 
 ## Available Commands
 
@@ -26,17 +33,18 @@ If AUTH_ERROR, the user needs: `export OPENROUTER_API_KEY="sk-or-..."` or `imagi
 | `imagine cost <model_id>` | Estimate generation cost |
 | `imagine generate` | Generate an image from text |
 | `imagine edit` | Edit an existing image |
-| `imagine describe` | Analyze/describe an image with a VLM |
-| `imagine credits` | Check remaining API credits |
-| `imagine history` | View past generations |
+| `imagine describe` (alias `analyze`) | Analyze/describe an image with a VLM |
+| `imagine account` | Key limits, usage and credits (OpenRouter) or Ollama status |
+| `imagine credits` | Check remaining OpenRouter credits |
+| `imagine history` / `history stats` | Spend ledger and totals by model and provider |
 
 ## Workflow: Generate an Image
 
 Always follow this sequence:
 
-1. **Check credits**: `imagine credits`
+1. **Check credits**: `imagine account`
 2. **Find a model**: `imagine models list --sort price`
-3. **Estimate cost**: `imagine cost <model_id> --aspect-ratio 16:9 --size 2K`
+3. **Estimate cost**: `imagine cost <model_id> --aspect-ratio 16:9 --size 2K` (or add `--dry-run` to the generate command to see the exact request and estimate without spending anything)
 4. **Generate**:
    ```bash
    imagine generate \
@@ -46,7 +54,9 @@ Always follow this sequence:
      --size 2K \
      --output path/to/output.png
    ```
-5. **Verify**: Check JSON output for `"status": "success"` and `output_path`
+5. **Verify**: Check JSON output for `"status": "success"` and `output_path`. `actual_cost_usd` is the billed cost.
+
+Routing options (OpenRouter): `--fallback-model <id>` (repeatable) tries other models if the first fails; `--data-collection deny` restricts to providers that don't store or train on data; `--provider-sort price|throughput|latency`; `--provider-order a,b` with `--no-provider-fallbacks` pins upstream providers.
 
 ## Workflow: Describe/Analyze an Image
 
@@ -60,6 +70,14 @@ Always follow this sequence:
    ```
 
 Default VLM model is `google/gemini-2.5-flash` if `--model` is omitted.
+
+For JSON fields instead of prose, add `--fields subject,colors,mood` (or `--schema schema.json`); the parsed object is in `structured`.
+
+Local and free with Ollama (first installed vision model is used if `--model` is omitted):
+```bash
+imagine models list --provider ollama          # local vision models
+imagine analyze --provider ollama -i photo.jpg --fields subject,setting
+```
 
 ## Workflow: Edit an Image
 
@@ -130,12 +148,19 @@ All commands return JSON. Key fields:
 - `status`: "success" or "error"
 - `output_path`: absolute path to saved image (generate/edit)
 - `response`: text analysis (describe)
-- `actual_cost_usd`: cost charged
+- `actual_cost_usd`: cost charged (`cost_source` says where it came from; 0 for Ollama)
+- `structured`: parsed JSON when `--fields`/`--schema` was used (describe)
 - `generation_time_ms`: duration
 
 ## Error Handling
 
+Errors are JSON on stderr: `{"error": {"code", "message", "hint"}}`. Exit codes: 1 general, 2 auth, 3 API, 4 invalid arguments, 5 rate limited, 6 network/timeout.
+
 - `AUTH_ERROR`: Set OPENROUTER_API_KEY
-- `API_ERROR`: Check credits, rate limits
+- `INSUFFICIENT_CREDITS`: Top up or pick a cheaper model
+- `RATE_LIMITED`: Already retried; wait before trying again
+- `API_ERROR`: Check the message; try a different model
+- `UNSUPPORTED_BY_PROVIDER`: e.g. generation with `--provider ollama`; use openrouter
+- `PROVIDER_UNAVAILABLE`: Start Ollama with `ollama serve`
 - `MODEL_NOT_FOUND`: Use `imagine models list` for valid IDs
 - `NO_IMAGE`: Model didn't return an image, try different model

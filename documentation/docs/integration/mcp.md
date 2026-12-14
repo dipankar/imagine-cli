@@ -49,7 +49,7 @@ Add to `.mcp.json` in your project root:
 
 ## Available Tools
 
-The MCP server exposes 9 tools:
+The MCP server exposes 11 tools:
 
 | Tool | Description |
 |------|-------------|
@@ -59,9 +59,13 @@ The MCP server exposes 9 tools:
 | `imagine_cost` | Estimate image generation cost before committing |
 | `imagine_generate` | Generate an image from a text prompt |
 | `imagine_edit` | Edit an existing image using AI instructions |
-| `imagine_describe` | Analyze/describe an image using a VLM |
+| `imagine_describe` | Analyze/describe an image using a VLM; `fields`/`schema` for structured output |
+| `imagine_account` | Key limits, usage and credits (OpenRouter) or Ollama reachability |
 | `imagine_credits` | Check remaining OpenRouter API credits |
-| `imagine_history` | View past generations, last generation, or statistics |
+| `imagine_history` | View the spend ledger, last generation, or statistics |
+| `imagine_examples` | Browse curated prompt examples |
+
+Model, cost, generate, edit and describe tools take an optional `provider` (`openrouter` or `ollama`). Generate, edit and describe also take `dry_run` and the OpenRouter routing options `fallback_models`, `provider_order`, `allow_fallbacks`, `data_collection` and `provider_sort` (see [Providers](../providers.md)).
 
 ## Example Tool Calls
 
