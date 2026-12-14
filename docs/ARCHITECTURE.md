@@ -12,37 +12,40 @@
 
 ```
 src/
-├── main.rs           Entrypoint. Parses CLI args, loads config, dispatches to commands.
-├── errors.rs         ImagineError enum. Structured JSON error output to stderr.
-├── config.rs         Config struct. Loads from ~/.imagine/config.toml + OPENROUTER_API_KEY env.
+├── main.rs           Entrypoint. Parses CLI args (JSON usage errors), resolves the provider, dispatches.
+├── errors.rs         ImagineError: stable error codes, hints, exit codes, JSON error envelope.
+├── config.rs         Config ([api], [defaults], [cache], [openrouter], [ollama]); env overrides; 0600 atomic writes.
 ├── output.rs         JSON and human-readable table printing utilities.
+├── providers/
+│   ├── mod.rs        Provider trait + AnyProvider (static dispatch), request/outcome types, structured-output helpers.
+│   ├── openrouter.rs Catalogue, generation/editing/analysis via chat completions, routing, billed cost, account.
+│   └── ollama.rs     /api/tags + /api/show capabilities, vision analysis via /api/chat; no generation.
 ├── api/
-│   ├── client.rs     OpenRouterClient. Single HTTP client with auth headers.
-│   │                 Three methods: fetch_models, generate_image, get_generation_stats.
-│   ├── types.rs      All data structures: API request/response types, enriched output types.
-│   │                 RawModel -> ImageModel conversion with derived capabilities.
-│   └── image.rs      Base64 encode/decode. Image file save. MIME detection.
+│   ├── client.rs     OpenRouterClient: auth headers, timeouts, retries with backoff/Retry-After,
+│   │                 models, chat completions, generation stats, key, credits.
+│   ├── types.rs      API request/response types and output types. RawModel -> ImageModel.
+│   └── image.rs      Base64 encode/decode, image extraction from responses, MIME/extension detection.
 ├── commands/
-│   ├── models.rs     Models list/search/info. Uses cache, formats output.
-│   ├── cost.rs       Cost estimation with 3 pricing models (token, per-image, per-MP).
-│   ├── generate.rs   Image generation. Builds request, saves image + sidecar + history.
-│   ├── edit.rs       Image editing. Encodes input image, builds multimodal request.
-│   ├── history.rs    History list/last/stats from local JSON store.
-│   └── config_cmd.rs Config show/set/init operations.
+│   ├── models.rs     Models list/search/info; OpenRouter catalogue with TTL cache.
+│   ├── cost.rs       Cost estimation (token, per-image, per-megapixel; request fees; variable pricing).
+│   ├── generate.rs   Generation and editing: dry run, save image + sidecar, ledger entry.
+│   ├── describe.rs   Analysis (alias analyze), structured output, ledger entry.
+│   ├── history.rs    Ledger list/last/stats (by model and provider).
+│   └── config_cmd.rs Config show (redacted)/set/init.
+├── mcp/              MCP server; each tool runs the CLI as a subprocess.
 └── cache/
-    ├── models.rs     ModelCache. TTL-based cache in ~/.imagine/cache/models.json.
-    └── history.rs    HistoryStore. Append-only JSON log with max entry pruning.
+    ├── models.rs     ModelCache. TTL-based cache in ~/.imagine/cache/.
+    └── history.rs    HistoryStore. Locked, atomically written JSON ledger with pruning.
 ```
 
 ## Data Flow
 
 ### Model Discovery
 ```
-imagine models list
-  -> Config::load() (get API key)
-  -> ModelCache::load() (check TTL)
-  -> [if expired] OpenRouterClient::fetch_models() -> ModelCache::save()
-  -> RawModel::to_image_model() (enrich with derived fields)
+imagine models list [--provider ollama]
+  -> Config::load(); resolve provider (flag > IMAGINE_PROVIDER > config > openrouter)
+  -> OpenRouter: ModelCache (TTL) or GET /models -> RawModel::to_image_model()
+     Ollama: GET /api/tags, POST /api/show per model (capabilities)
   -> filter/sort
   -> print_json() or print_human_table()
 ```
@@ -50,15 +53,13 @@ imagine models list
 ### Image Generation
 ```
 imagine generate --model X --prompt Y
-  -> Config::load()
-  -> OpenRouterClient::new()
-  -> Build ChatCompletionRequest (model, messages, modalities, image_config)
-  -> OpenRouterClient::generate_image()
-  -> Extract base64 from response.choices[0].message.images[0]
-  -> decode_base64_image() -> save_image()
-  -> get_generation_stats() (actual cost)
-  -> Save .json sidecar
-  -> HistoryStore::append()
+  -> Build ChatCompletionRequest (model, messages, modalities, image_config,
+     models fallbacks, provider routing preferences)
+  -> [--dry-run] print request + cost estimate, stop
+  -> POST /chat/completions (retries only on 429/connect failures)
+  -> Extract image from choices[0].message.images (data URL or URL)
+  -> save_image(); GET /generation?id= for billed cost (fallback: usage.cost)
+  -> Save .json sidecar; HistoryStore::record()
   -> print_json(GenerationResult)
 ```
 
