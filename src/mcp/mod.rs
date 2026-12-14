@@ -36,10 +36,10 @@ impl ImagineServer {
         Parameters(params): Parameters<ModelsListParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
         let mut args = vec!["models".to_string(), "list".to_string()];
-        args.push(format!(
-            "--type={}",
-            params.r#type.as_deref().unwrap_or("image")
-        ));
+        if let Some(ref t) = params.r#type {
+            args.push(format!("--type={t}"));
+        }
+        push_provider(&mut args, &params.provider);
         if let Some(ref sort) = params.sort {
             args.push(format!("--sort={sort}"));
         }
@@ -57,14 +57,13 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<ModelsSearchParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let mut args = vec![
-            "models".to_string(),
-            "search".to_string(),
-            params.query.clone(),
-        ];
+        let mut args = vec!["models".to_string(), "search".to_string()];
         if let Some(ref t) = params.r#type {
             args.push(format!("--type={t}"));
         }
+        push_provider(&mut args, &params.provider);
+        // `--` keeps a query starting with '-' from being read as a flag.
+        args.extend(["--".to_string(), params.query.clone()]);
         runner::run_imagine_owned(&args).await
     }
 
@@ -76,11 +75,9 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<ModelsInfoParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let args = vec![
-            "models".to_string(),
-            "info".to_string(),
-            params.model_id.clone(),
-        ];
+        let mut args = vec!["models".to_string(), "info".to_string()];
+        push_provider(&mut args, &params.provider);
+        args.extend(["--".to_string(), params.model_id.clone()]);
         runner::run_imagine_owned(&args).await
     }
 
@@ -92,7 +89,8 @@ impl ImagineServer {
         &self,
         Parameters(params): Parameters<CostParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
-        let mut args = vec!["cost".to_string(), params.model_id.clone()];
+        let mut args = vec!["cost".to_string()];
+        push_provider(&mut args, &params.provider);
         if let Some(ref ar) = params.aspect_ratio {
             args.push(format!("--aspect-ratio={ar}"));
         }
@@ -102,6 +100,7 @@ impl ImagineServer {
         if let Some(ref p) = params.prompt {
             args.push(format!("--prompt={p}"));
         }
+        args.extend(["--".to_string(), params.model_id.clone()]);
         runner::run_imagine_owned(&args).await
     }
 
@@ -117,6 +116,7 @@ impl ImagineServer {
             "generate".to_string(),
             format!("--prompt={}", params.prompt),
         ];
+        push_provider(&mut args, &params.provider);
         if let Some(ref m) = params.model {
             args.push(format!("--model={m}"));
         }
@@ -132,6 +132,7 @@ impl ImagineServer {
         if let Some(seed) = params.seed {
             args.push(format!("--seed={seed}"));
         }
+        call_options!(params).push_args(&mut args);
         runner::run_imagine_owned(&args).await
     }
 
@@ -148,6 +149,7 @@ impl ImagineServer {
             format!("--input={}", params.input),
             format!("--prompt={}", params.prompt),
         ];
+        push_provider(&mut args, &params.provider);
         if let Some(ref m) = params.model {
             args.push(format!("--model={m}"));
         }
@@ -160,12 +162,13 @@ impl ImagineServer {
         if let Some(ref o) = params.output {
             args.push(format!("--output={o}"));
         }
+        call_options!(params).push_args(&mut args);
         runner::run_imagine_owned(&args).await
     }
 
     #[tool(
         name = "imagine_describe",
-        description = "Analyze/describe an image using a Vision Language Model. Returns text analysis."
+        description = "Analyze/describe an image using a Vision Language Model. Returns text analysis; pass fields or schema to also get a JSON object in `structured`. provider='ollama' runs a local vision model at no cost."
     )]
     async fn describe(
         &self,
@@ -178,6 +181,27 @@ impl ImagineServer {
         if let Some(ref m) = params.model {
             args.push(format!("--model={m}"));
         }
+        if let Some(fields) = params.fields.as_ref().filter(|f| !f.is_empty()) {
+            args.push(format!("--fields={}", fields.join(",")));
+        }
+        if let Some(ref schema) = params.schema {
+            args.push(format!("--schema={schema}"));
+        }
+        push_provider(&mut args, &params.provider);
+        call_options!(params).push_args(&mut args);
+        runner::run_imagine_owned(&args).await
+    }
+
+    #[tool(
+        name = "imagine_account",
+        description = "Account status. OpenRouter: key limit, remaining limit, usage and credits in USD. Ollama: whether the local server is reachable."
+    )]
+    async fn account(
+        &self,
+        Parameters(params): Parameters<AccountParams>,
+    ) -> Result<CallToolResult, rmcp::ErrorData> {
+        let mut args = vec!["account".to_string()];
+        push_provider(&mut args, &params.provider);
         runner::run_imagine_owned(&args).await
     }
 
@@ -191,7 +215,7 @@ impl ImagineServer {
 
     #[tool(
         name = "imagine_history",
-        description = "View past generations. action='last' for most recent, action='stats' for cost statistics."
+        description = "View the spend ledger (generations, edits and analyses). action='last' for the most recent generation, action='stats' for cost statistics by model and provider."
     )]
     async fn history(
         &self,
@@ -219,9 +243,6 @@ impl ImagineServer {
         Parameters(params): Parameters<ExamplesParams>,
     ) -> Result<CallToolResult, rmcp::ErrorData> {
         let mut args = vec!["examples".to_string()];
-        if let Some(ref family) = params.family {
-            args.push(family.clone());
-        }
         if let Some(ref tag) = params.tag {
             args.push(format!("--tag={tag}"));
         }
@@ -230,6 +251,9 @@ impl ImagineServer {
         }
         if params.random.unwrap_or(false) {
             args.push("--random".to_string());
+        }
+        if let Some(ref family) = params.family {
+            args.extend(["--".to_string(), family.clone()]);
         }
         runner::run_imagine_owned(&args).await
     }
@@ -240,10 +264,12 @@ impl ServerHandler for ImagineServer {
     fn get_info(&self) -> ServerInfo {
         ServerInfo {
             instructions: Some(
-                "Image generation, editing, and vision analysis tools powered by OpenRouter. \
-                 Use imagine_models_list to discover models, imagine_cost to estimate costs, \
-                 imagine_generate to create images, imagine_edit to modify images, \
-                 and imagine_describe to analyze images with VLMs."
+                "Image generation, editing, and vision analysis. Hosted models via OpenRouter \
+                 (default provider); local vision models via Ollama (provider='ollama', \
+                 analysis only, no cost). Use imagine_models_list to discover models, \
+                 imagine_cost to estimate costs, imagine_generate to create images, \
+                 imagine_edit to modify images, imagine_describe to analyze images, \
+                 imagine_account for limits, and imagine_history for spend."
                     .into(),
             ),
             capabilities: ServerCapabilities::builder().enable_tools().build(),
