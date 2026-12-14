@@ -72,7 +72,11 @@ fn compute_stats(entries: &[HistoryEntry]) -> HistoryStats {
         total_generations: entries.iter().filter(|e| !e.is_analysis()).count(),
         total_analyses: entries.iter().filter(|e| e.is_analysis()).count(),
         total_edits: entries.iter().filter(|e| e.was_edit).count(),
-        total_cost_usd: entries.iter().filter_map(|e| e.cost_usd).sum(),
+        // fold from +0.0: `f64::sum` of an empty iterator yields -0.0.
+        total_cost_usd: entries
+            .iter()
+            .filter_map(|e| e.cost_usd)
+            .fold(0.0, |acc, c| acc + c),
         entries_without_cost: entries.iter().filter(|e| e.cost_usd.is_none()).count(),
         model_breakdown,
         provider_breakdown: by_provider
@@ -181,5 +185,9 @@ mod tests {
     fn empty_history_has_zero_spend() {
         let s = compute_stats(&[]);
         assert_eq!((s.total_generations, s.total_cost_usd), (0, 0.0));
+        assert!(
+            s.total_cost_usd.is_sign_positive(),
+            "serializes as 0.0, not -0.0"
+        );
     }
 }
