@@ -3,7 +3,7 @@ mod tools;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, ServerCapabilities, ServerInfo};
+use rmcp::model::{CallToolResult, Implementation, ServerCapabilities, ServerInfo};
 use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 
 use tools::*;
@@ -262,19 +262,16 @@ impl ImagineServer {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for ImagineServer {
     fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some(
+        ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("imagine", env!("CARGO_PKG_VERSION")))
+            .with_instructions(
                 "Image generation, editing, and vision analysis. Hosted models via OpenRouter \
-                 (default provider); local vision models via Ollama (provider='ollama', \
-                 analysis only, no cost). Use imagine_models_list to discover models, \
-                 imagine_cost to estimate costs, imagine_generate to create images, \
-                 imagine_edit to modify images, imagine_describe to analyze images, \
-                 imagine_account for limits, and imagine_history for spend."
-                    .into(),
-            ),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+             (default provider); local vision models via Ollama (provider='ollama', \
+             analysis only, no cost). Use imagine_models_list to discover models, \
+             imagine_cost to estimate costs, imagine_generate to create images, \
+             imagine_edit to modify images, imagine_describe to analyze images, \
+             imagine_account for limits, and imagine_history for spend.",
+            )
     }
 }
 
