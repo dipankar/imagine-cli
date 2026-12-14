@@ -1,8 +1,8 @@
-use crate::api::client::OpenRouterClient;
 use crate::api::types::{CostBreakdown, CostEstimate, ImageModel, ModelPricing};
 use crate::config::Config;
 use crate::errors::{ImagineError, Result};
 use crate::output;
+use crate::providers::{AnyProvider, Provider};
 
 /// Assumed output tokens for one generated image on token-priced models.
 const EST_OUTPUT_TOKENS: f64 = 1000.0;
@@ -13,7 +13,7 @@ const FALLBACK_USD_PER_MEGAPIXEL: f64 = 0.03;
 const PER_IMAGE_THRESHOLD: f64 = 0.001;
 
 pub async fn estimate(
-    client: &OpenRouterClient,
+    provider: &AnyProvider,
     config: &Config,
     model_id: &str,
     aspect_ratio: Option<&str>,
@@ -21,22 +21,18 @@ pub async fn estimate(
     prompt: Option<&str>,
     human: bool,
 ) -> Result<()> {
-    let models = crate::commands::models::list_models_raw(client, config).await?;
-    let model = models
-        .iter()
-        .find(|m| m.id == model_id)
-        .ok_or_else(|| ImagineError::ModelNotFound(model_id.to_string()))?;
-
     let ar = aspect_ratio.unwrap_or(config.default_aspect_ratio());
     let size = image_size.unwrap_or(config.default_image_size());
     let prompt_chars = prompt.map(|p| p.chars().count()).unwrap_or(50);
 
-    let estimate = compute_cost_estimate(model, ar, size, prompt_chars)?;
+    let estimate = provider
+        .estimate_cost(config, model_id, ar, size, prompt_chars)
+        .await?;
 
     if human {
         println!("Cost Estimate");
         println!("─────────────");
-        println!("Model:       {} ({})", model.name, model.id);
+        println!("Model:       {}", estimate.model_id);
         println!(
             "Size:        {}x{} ({}, {})",
             estimate.estimated_resolution.0, estimate.estimated_resolution.1, ar, size

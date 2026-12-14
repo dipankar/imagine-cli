@@ -5,6 +5,7 @@ mod config;
 mod errors;
 mod mcp;
 mod output;
+mod providers;
 
 use clap::{CommandFactory, Parser};
 use commands::{Commands, ConfigAction, HistoryAction, ModelsAction};
@@ -13,10 +14,13 @@ use errors::{exit, print_error_and_exit};
 #[derive(Parser)]
 #[command(
     name = "imagine",
-    about = "Give your AI agent the ability to see and create. Powered by OpenRouter."
+    about = "Give your AI agent the ability to see and create. Hosted models via OpenRouter, local vision via Ollama."
 )]
 #[command(version)]
 struct Cli {
+    /// Provider: openrouter (default; hosted catalogue) or ollama (local vision models)
+    #[arg(long, global = true, env = "IMAGINE_PROVIDER", value_enum)]
+    provider: Option<providers::ProviderKind>,
     #[command(subcommand)]
     command: Commands,
 }
@@ -77,10 +81,11 @@ fn handle_parse_error(e: clap::Error) -> ! {
 
 async fn run(cli: Cli) -> errors::Result<()> {
     let mut config = config::Config::load()?;
+    let kind = providers::ProviderKind::resolve(cli.provider, &config)?;
 
     match cli.command {
         Commands::Models { action } => {
-            let client = api::client::OpenRouterClient::new(config.api_key()?)?;
+            let provider = providers::AnyProvider::build(kind, &config, false)?;
             match action {
                 ModelsAction::List {
                     r#type,
@@ -89,10 +94,11 @@ async fn run(cli: Cli) -> errors::Result<()> {
                     human,
                     refresh,
                 } => {
+                    let model_kind = commands::models::default_kind(kind, r#type.as_deref());
                     commands::models::list(
-                        &client,
+                        &provider,
                         &config,
-                        &r#type,
+                        model_kind,
                         &sort,
                         capability.as_deref(),
                         human,
@@ -105,10 +111,11 @@ async fn run(cli: Cli) -> errors::Result<()> {
                     r#type,
                     human,
                 } => {
-                    commands::models::search(&client, &config, &query, &r#type, human).await?;
+                    let model_kind = commands::models::default_kind(kind, r#type.as_deref());
+                    commands::models::search(&provider, &config, &query, model_kind, human).await?;
                 }
                 ModelsAction::Info { model_id, human } => {
-                    commands::models::info(&client, &config, &model_id, human).await?;
+                    commands::models::info(&provider, &config, &model_id, human).await?;
                 }
             }
         }
@@ -119,9 +126,9 @@ async fn run(cli: Cli) -> errors::Result<()> {
             prompt,
             human,
         } => {
-            let client = api::client::OpenRouterClient::new(config.api_key()?)?;
+            let provider = providers::AnyProvider::build(kind, &config, false)?;
             commands::cost::estimate(
-                &client,
+                &provider,
                 &config,
                 &model_id,
                 aspect_ratio.as_deref(),
@@ -139,8 +146,9 @@ async fn run(cli: Cli) -> errors::Result<()> {
             output,
             seed,
             dry_run,
+            routing,
         } => {
-            let client = openrouter_client(&config, dry_run)?;
+            let provider = providers::AnyProvider::build(kind, &config, dry_run)?;
             let job = commands::generate::ImageJob {
                 prompt: &prompt,
                 model: model.as_deref(),
@@ -150,8 +158,9 @@ async fn run(cli: Cli) -> errors::Result<()> {
                 seed,
                 input: None,
                 dry_run,
+                routing: routing.resolve(&config),
             };
-            commands::generate::run(&client, &config, job).await?;
+            commands::generate::run(&provider, &config, job).await?;
         }
         Commands::Edit {
             input,
@@ -161,8 +170,9 @@ async fn run(cli: Cli) -> errors::Result<()> {
             size,
             output,
             dry_run,
+            routing,
         } => {
-            let client = openrouter_client(&config, dry_run)?;
+            let provider = providers::AnyProvider::build(kind, &config, dry_run)?;
             let job = commands::generate::ImageJob {
                 prompt: &prompt,
                 model: model.as_deref(),
@@ -172,25 +182,30 @@ async fn run(cli: Cli) -> errors::Result<()> {
                 seed: None,
                 input: Some(&input),
                 dry_run,
+                routing: routing.resolve(&config),
             };
-            commands::generate::run(&client, &config, job).await?;
+            commands::generate::run(&provider, &config, job).await?;
         }
         Commands::Describe {
             input,
             prompt,
             model,
+            fields,
+            schema,
             dry_run,
+            routing,
         } => {
-            let client = openrouter_client(&config, dry_run)?;
-            commands::describe::run(
-                &client,
-                &config,
-                &input,
-                prompt.as_deref(),
-                model.as_deref(),
+            let provider = providers::AnyProvider::build(kind, &config, dry_run)?;
+            let job = commands::describe::DescribeJob {
+                input: &input,
+                prompt: prompt.as_deref(),
+                model: model.as_deref(),
+                fields,
+                schema: schema.as_deref(),
                 dry_run,
-            )
-            .await?;
+                routing: routing.resolve(&config),
+            };
+            commands::describe::run(&provider, &config, job).await?;
         }
         Commands::Examples {
             family,
@@ -219,9 +234,21 @@ async fn run(cli: Cli) -> errors::Result<()> {
             Some(HistoryAction::Stats) => commands::history::stats()?,
             None => commands::history::list(limit, model.as_deref())?,
         },
+        Commands::Account => {
+            use providers::Provider;
+            let provider = providers::AnyProvider::build(kind, &config, false)?;
+            output::print_json(&provider.account().await?);
+        }
         Commands::Credits { human } => {
-            let client = api::client::OpenRouterClient::new(config.api_key()?)?;
-            commands::credits::run(&client, human).await?;
+            let provider = providers::AnyProvider::build(kind, &config, false)?;
+            let openrouter = provider.openrouter().ok_or_else(|| {
+                errors::ImagineError::Unsupported(
+                    "Credits are an OpenRouter feature; Ollama runs locally at no cost. \
+                     Use 'imagine account' to check Ollama."
+                        .to_string(),
+                )
+            })?;
+            commands::credits::run(&openrouter.client, human).await?;
         }
         Commands::Config { action } => match action {
             ConfigAction::Show => commands::config_cmd::show(&config)?,
@@ -247,20 +274,6 @@ async fn run(cli: Cli) -> errors::Result<()> {
     }
 
     Ok(())
-}
-
-/// A dry run never sends a billed request, so it doesn't require an API key
-/// (the cost estimate is then best-effort).
-fn openrouter_client(
-    config: &config::Config,
-    dry_run: bool,
-) -> errors::Result<api::client::OpenRouterClient> {
-    let key = match config.api_key() {
-        Ok(k) => k,
-        Err(_) if dry_run => "",
-        Err(e) => return Err(e),
-    };
-    api::client::OpenRouterClient::new(key)
 }
 
 #[cfg(test)]
@@ -319,5 +332,65 @@ mod tests {
         assert!(parse(&["generate"]).is_err());
         assert!(parse(&["generate", "--prompt", "x", "--seed", "abc"]).is_err());
         assert!(parse(&["completions", "tcsh"]).is_err());
+    }
+
+    #[test]
+    fn provider_and_routing_flags_parse() {
+        let cli = parse(&[
+            "analyze",
+            "-i",
+            "x.png",
+            "--provider",
+            "ollama",
+            "--fields",
+            "subject,mood",
+        ])
+        .unwrap();
+        assert_eq!(cli.provider, Some(providers::ProviderKind::Ollama));
+        match cli.command {
+            Commands::Describe { fields, .. } => assert_eq!(fields, ["subject", "mood"]),
+            _ => panic!("analyze should alias describe"),
+        }
+
+        let cli = parse(&[
+            "generate",
+            "--prompt",
+            "p",
+            "--fallback-model",
+            "a/b",
+            "--fallback-model",
+            "c/d",
+            "--provider-order",
+            "x,y",
+            "--no-provider-fallbacks",
+            "--data-collection",
+            "deny",
+            "--provider-sort",
+            "price",
+        ])
+        .unwrap();
+        let Commands::Generate { routing, .. } = cli.command else {
+            panic!("wrong command")
+        };
+        let r = routing.resolve(&config::Config::default());
+        assert_eq!(r.fallback_models, ["a/b", "c/d"]);
+        assert_eq!(r.preferences.order, Some(vec!["x".into(), "y".into()]));
+        assert_eq!(r.preferences.allow_fallbacks, Some(false));
+        assert_eq!(r.preferences.data_collection.as_deref(), Some("deny"));
+        assert_eq!(r.preferences.sort.as_deref(), Some("price"));
+
+        assert!(parse(&["generate", "--prompt", "p", "--data-collection", "maybe"]).is_err());
+        assert!(parse(&["models", "list", "--provider", "dalle"]).is_err());
+    }
+
+    #[test]
+    fn config_routing_applies_when_flags_absent() {
+        let mut cfg = config::Config::default();
+        cfg.openrouter.data_collection = Some("deny".into());
+        cfg.openrouter.fallback_models = vec!["z/z".into()];
+        let r = commands::RoutingArgs::default().resolve(&cfg);
+        assert_eq!(r.preferences.data_collection.as_deref(), Some("deny"));
+        assert_eq!(r.fallback_models, ["z/z"]);
+        assert_eq!(r.preferences.allow_fallbacks, None);
     }
 }

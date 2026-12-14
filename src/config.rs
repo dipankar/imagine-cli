@@ -10,6 +10,36 @@ pub struct Config {
     pub defaults: DefaultsConfig,
     #[serde(default)]
     pub cache: CacheConfig,
+    #[serde(default)]
+    pub openrouter: OpenRouterConfig,
+    #[serde(default)]
+    pub ollama: OllamaConfig,
+}
+
+/// OpenRouter routing preferences applied to every billed request.
+/// CLI flags override these. See https://openrouter.ai/docs (provider routing).
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct OpenRouterConfig {
+    /// Models to fall back to, in order (request field `models`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fallback_models: Vec<String>,
+    /// Provider slugs to try in order (`provider.order`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub provider_order: Vec<String>,
+    /// `provider.allow_fallbacks` (OpenRouter default: true).
+    pub allow_fallbacks: Option<bool>,
+    /// `provider.data_collection`: "allow" or "deny".
+    pub data_collection: Option<String>,
+    /// `provider.sort`: "price", "throughput" or "latency".
+    pub sort: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct OllamaConfig {
+    /// Ollama base URL; `OLLAMA_HOST` overrides it. Default http://localhost:11434.
+    pub host: Option<String>,
+    /// Default vision model for `describe --provider ollama`.
+    pub vlm_model: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -19,6 +49,9 @@ pub struct ApiConfig {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DefaultsConfig {
+    /// Default provider: "openrouter" (default) or "ollama". `IMAGINE_PROVIDER` overrides it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
     pub model: Option<String>,
     pub vlm_model: Option<String>,
     pub aspect_ratio: Option<String>,
@@ -29,6 +62,7 @@ pub struct DefaultsConfig {
 impl Default for DefaultsConfig {
     fn default() -> Self {
         Self {
+            provider: None,
             model: None,
             vlm_model: None,
             aspect_ratio: Some("1:1".to_string()),

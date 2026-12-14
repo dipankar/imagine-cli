@@ -308,14 +308,34 @@ pub struct ChatCompletionRequest {
     pub stream: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<i64>,
-    /// OpenRouter usage accounting: asks for `usage.cost` in the response.
+    /// Fallback models, tried in order if `model` fails.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub usage: Option<UsageOptions>,
+    pub models: Option<Vec<String>>,
+    /// Provider routing preferences.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<ProviderPreferences>,
+    /// Structured output, e.g. `{"type": "json_schema", "json_schema": {...}}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub response_format: Option<serde_json::Value>,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct UsageOptions {
-    pub include: bool,
+/// OpenRouter `provider` routing object (subset of fields).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ProviderPreferences {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_fallbacks: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_collection: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
+}
+
+impl ProviderPreferences {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -421,6 +441,7 @@ pub struct GenerationStats {
     pub id: Option<String>,
     pub total_cost: Option<f64>,
     pub model: Option<String>,
+    pub provider_name: Option<String>,
     pub tokens_prompt: Option<u64>,
     pub tokens_completion: Option<u64>,
     pub generation_time: Option<f64>,
@@ -439,12 +460,48 @@ pub struct CreditsData {
     pub total_usage: f64,
 }
 
+// --- Key info (GET /key) ---
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct KeyResponse {
+    pub data: KeyData,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KeyData {
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub limit: Option<f64>,
+    #[serde(default)]
+    pub limit_remaining: Option<f64>,
+    #[serde(default)]
+    pub limit_reset: Option<String>,
+    #[serde(default)]
+    pub usage: Option<f64>,
+    #[serde(default)]
+    pub usage_daily: Option<f64>,
+    #[serde(default)]
+    pub usage_weekly: Option<f64>,
+    #[serde(default)]
+    pub usage_monthly: Option<f64>,
+    #[serde(default)]
+    pub is_free_tier: Option<bool>,
+}
+
 // --- Output types (what we return to the agent) ---
 
 #[derive(Debug, Clone, Serialize)]
 pub struct GenerationResult {
     pub status: String,
+    pub provider: String,
     pub model: String,
+    /// Model that actually served the request (differs from `model` after a fallback).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub served_model: Option<String>,
+    /// Upstream provider that served the request, from generation stats.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub served_by: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_path: Option<String>,
@@ -458,6 +515,9 @@ pub struct GenerationResult {
     pub usage: Option<Usage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actual_cost_usd: Option<f64>,
+    /// Where the cost came from: "generation_stats", "usage" or "local" (free).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_source: Option<String>,
     pub generation_time_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_response: Option<String>,
@@ -508,18 +568,38 @@ pub struct HistoryEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_image: Option<String>,
     pub status: String,
+    /// "openrouter" or "ollama"; absent on entries written before providers existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// "generate", "edit" or "analyze"; absent on older entries (generate/edit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
+
+impl HistoryEntry {
+    pub fn is_analysis(&self) -> bool {
+        self.kind.as_deref() == Some("analyze")
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DescribeResult {
     pub status: String,
+    pub provider: String,
     pub model: String,
     pub input_image: String,
     pub prompt: String,
     pub response: String,
+    /// Parsed JSON when a schema or fields were requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub structured: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub generation_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actual_cost_usd: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_source: Option<String>,
     pub generation_time_ms: u64,
 }

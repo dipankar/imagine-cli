@@ -234,16 +234,39 @@ impl OpenRouterClient {
         None
     }
 
-    /// Billed cost for a completion: prefers `usage.cost` from the response
-    /// (OpenRouter usage accounting) and falls back to `GET /generation`.
-    pub async fn actual_cost(&self, response: &ChatCompletionResponse) -> Option<f64> {
-        if let Some(cost) = response.usage.as_ref().and_then(|u| u.cost) {
-            return Some(cost);
+    /// Billed cost of a completion. The authoritative source is
+    /// `GET /generation?id=` (`data.total_cost`, which also names the upstream
+    /// provider); if that is unavailable, `usage.cost` from the response is used.
+    pub async fn billed_cost(&self, response: &ChatCompletionResponse) -> BilledCost {
+        let stats = match response.id.as_deref() {
+            Some(id) => self.get_generation_stats(id).await,
+            None => None,
+        };
+        let served_by = stats.as_ref().and_then(|s| s.provider_name.clone());
+        if let Some(cost) = stats.as_ref().and_then(|s| s.total_cost) {
+            return BilledCost {
+                cost_usd: Some(cost),
+                source: Some("generation_stats"),
+                served_by,
+            };
         }
-        let id = response.id.as_deref()?;
-        self.get_generation_stats(id)
-            .await
-            .and_then(|s| s.total_cost)
+        match response.usage.as_ref().and_then(|u| u.cost) {
+            Some(cost) => BilledCost {
+                cost_usd: Some(cost),
+                source: Some("usage"),
+                served_by,
+            },
+            None => BilledCost {
+                served_by,
+                ..Default::default()
+            },
+        }
+    }
+
+    /// GET /key: limits and usage for the current API key.
+    pub async fn get_key(&self) -> Result<KeyResponse> {
+        let url = format!("{}/key", self.base_url);
+        self.get_json(&url).await
     }
 
     pub async fn fetch_model_endpoints(&self, canonical_slug: &str) -> Result<EndpointsResponse> {
@@ -255,6 +278,27 @@ impl OpenRouterClient {
         let url = format!("{}/credits", self.base_url);
         self.get_json(&url).await
     }
+}
+
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct BilledCost {
+    pub cost_usd: Option<f64>,
+    pub source: Option<&'static str>,
+    pub served_by: Option<String>,
+}
+
+/// Downloads an image returned as a URL rather than inline data. Uses a
+/// separate client so the OpenRouter API key is never sent to another host.
+pub async fn download_image(url: &str) -> Result<Vec<u8>> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
+        .timeout(Duration::from_secs(120))
+        .build()?;
+    let resp = client.get(url).send().await?;
+    if !resp.status().is_success() {
+        return Err(api_error(resp).await);
+    }
+    Ok(resp.bytes().await?.to_vec())
 }
 
 fn retry_after(resp: &Response) -> Option<Duration> {
@@ -330,7 +374,9 @@ mod tests {
             image_config: None,
             stream: None,
             seed: None,
-            usage: Some(UsageOptions { include: true }),
+            models: None,
+            provider: None,
+            response_format: None,
         }
     }
 
@@ -506,20 +552,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn actual_cost_prefers_usage_cost() {
+    async fn billed_cost_prefers_generation_stats() {
         let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/generation"))
+            .and(query_param("id", "gen-1"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": {"id": "gen-1", "total_cost": 0.039, "provider_name": "Google AI Studio"}
+            })))
+            .mount(&server)
+            .await;
         let resp: ChatCompletionResponse = serde_json::from_value(serde_json::json!({
             "id": "gen-1",
             "usage": {"prompt_tokens": 10, "completion_tokens": 1290, "total_tokens": 1300, "cost": 0.0387}
         }))
         .unwrap();
-        assert_eq!(client(&server, 0).actual_cost(&resp).await, Some(0.0387));
-        // No HTTP call needed when usage.cost is present.
-        assert!(server.received_requests().await.unwrap().is_empty());
+        let billed = client(&server, 0).billed_cost(&resp).await;
+        assert_eq!(billed.cost_usd, Some(0.039));
+        assert_eq!(billed.source, Some("generation_stats"));
+        assert_eq!(billed.served_by.as_deref(), Some("Google AI Studio"));
     }
 
     #[tokio::test]
-    async fn actual_cost_falls_back_to_generation_endpoint_and_retries_404() {
+    async fn billed_cost_retries_early_404_then_reads_stats() {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/generation"))
@@ -540,11 +595,30 @@ mod tests {
             .await;
         let resp: ChatCompletionResponse =
             serde_json::from_value(serde_json::json!({"id": "gen-2"})).unwrap();
-        assert_eq!(client(&server, 0).actual_cost(&resp).await, Some(0.04));
+        let billed = client(&server, 0).billed_cost(&resp).await;
+        assert_eq!(billed.cost_usd, Some(0.04));
     }
 
     #[tokio::test]
-    async fn actual_cost_is_none_when_lookup_fails() {
+    async fn billed_cost_falls_back_to_usage_cost() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/generation"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&server)
+            .await;
+        let resp: ChatCompletionResponse =
+            serde_json::from_value(serde_json::json!({"id": "gen-4", "usage": {"cost": 0.02}}))
+                .unwrap();
+        let billed = client(&server, 0).billed_cost(&resp).await;
+        assert_eq!(
+            (billed.cost_usd, billed.source),
+            (Some(0.02), Some("usage"))
+        );
+    }
+
+    #[tokio::test]
+    async fn billed_cost_is_empty_when_nothing_is_known() {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/generation"))
@@ -553,6 +627,27 @@ mod tests {
             .await;
         let resp: ChatCompletionResponse =
             serde_json::from_value(serde_json::json!({"id": "gen-3"})).unwrap();
-        assert_eq!(client(&server, 0).actual_cost(&resp).await, None);
+        assert_eq!(
+            client(&server, 0).billed_cost(&resp).await,
+            BilledCost::default()
+        );
+    }
+
+    #[tokio::test]
+    async fn key_info_is_parsed() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/key"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"data": {
+                    "label": "sk-or-v1-au7...890", "limit": 100, "limit_remaining": 74.5,
+                    "limit_reset": "monthly", "usage": 25.5, "is_free_tier": false
+                }})),
+            )
+            .mount(&server)
+            .await;
+        let key = client(&server, 0).get_key().await.unwrap().data;
+        assert_eq!((key.limit, key.limit_remaining), (Some(100.0), Some(74.5)));
+        assert_eq!(key.is_free_tier, Some(false));
     }
 }

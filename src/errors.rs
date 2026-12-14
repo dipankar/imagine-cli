@@ -50,6 +50,14 @@ pub enum ImagineError {
 
     #[error("{0}")]
     InvalidArgument(String),
+
+    /// The selected provider cannot do this (e.g. image generation on Ollama).
+    #[error("{0}")]
+    Unsupported(String),
+
+    /// A local provider (Ollama) is not reachable.
+    #[error("{0}")]
+    ProviderUnavailable(String),
 }
 
 pub type Result<T> = std::result::Result<T, ImagineError>;
@@ -66,7 +74,10 @@ impl ImagineError {
             },
             ImagineError::Http(e) if e.is_timeout() || e.is_connect() => exit::NETWORK,
             ImagineError::Http(_) => exit::API,
-            ImagineError::InvalidArgument(_) => exit::INVALID_ARGUMENT,
+            ImagineError::InvalidArgument(_) | ImagineError::Unsupported(_) => {
+                exit::INVALID_ARGUMENT
+            }
+            ImagineError::ProviderUnavailable(_) => exit::NETWORK,
             _ => exit::GENERAL,
         }
     }
@@ -91,6 +102,8 @@ impl ImagineError {
             ImagineError::ModelNotFound(_) => "MODEL_NOT_FOUND",
             ImagineError::PricingUnavailable(_) => "PRICING_UNAVAILABLE",
             ImagineError::InvalidArgument(_) => "INVALID_ARGUMENT",
+            ImagineError::Unsupported(_) => "UNSUPPORTED_BY_PROVIDER",
+            ImagineError::ProviderUnavailable(_) => "PROVIDER_UNAVAILABLE",
             ImagineError::Json(_) => "JSON_ERROR",
             ImagineError::Base64(_) => "BASE64_ERROR",
             ImagineError::Toml(_) => "TOML_ERROR",
@@ -112,6 +125,8 @@ impl ImagineError {
             "NO_IMAGE" => "The model returned no image; try a different prompt or an image-output model",
             "CONFIG_ERROR" | "TOML_ERROR" => "Check ~/.imagine/config.toml or recreate it with 'imagine config init'",
             "INVALID_ARGUMENT" => "Run 'imagine <command> --help' for usage",
+            "UNSUPPORTED_BY_PROVIDER" => "Use --provider openrouter for this operation",
+            "PROVIDER_UNAVAILABLE" => "Start Ollama with `ollama serve`, or set OLLAMA_HOST to where it runs",
             _ => return None,
         };
         Some(hint)
@@ -180,6 +195,10 @@ mod tests {
         assert_eq!(ImagineError::ModelNotFound("m".into()).exit_code(), 1);
         assert_eq!(ImagineError::NoImageInResponse(None).exit_code(), 1);
         assert_eq!(ImagineError::Config("c".into()).exit_code(), 1);
+        assert_eq!(ImagineError::Unsupported("u".into()).exit_code(), 4);
+        let down = ImagineError::ProviderUnavailable("down".into());
+        assert_eq!((down.exit_code(), down.code()), (6, "PROVIDER_UNAVAILABLE"));
+        assert!(down.hint().unwrap().contains("ollama serve"));
     }
 
     #[test]

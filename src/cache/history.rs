@@ -120,6 +120,8 @@ mod tests {
             was_edit: false,
             source_image: None,
             status: "success".into(),
+            provider: None,
+            kind: None,
         }
     }
 

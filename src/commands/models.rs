@@ -3,19 +3,30 @@ use crate::api::types::{EndpointSummary, ImageModel, ModelDetail};
 use crate::cache::models::ModelCache;
 use crate::commands::cost::reference_cost;
 use crate::config::Config;
-use crate::errors::Result;
+use crate::errors::{ImagineError, Result};
 use crate::output;
+use crate::providers::{AnyProvider, ModelKind, Provider, ProviderKind};
+
+/// Default `--type` per provider: generation models on OpenRouter, vision
+/// models on Ollama (which has no image-generation models).
+pub fn default_kind(provider: ProviderKind, model_type: Option<&str>) -> ModelKind {
+    match (model_type, provider) {
+        (Some(t), _) => ModelKind::parse(t),
+        (None, ProviderKind::Ollama) => ModelKind::Vision,
+        (None, ProviderKind::Openrouter) => ModelKind::Image,
+    }
+}
 
 pub async fn list(
-    client: &OpenRouterClient,
+    provider: &AnyProvider,
     config: &Config,
-    model_type: &str,
+    kind: ModelKind,
     sort: &str,
     capability: Option<&str>,
     human: bool,
     refresh: bool,
 ) -> Result<()> {
-    let models = get_models_by_type(client, config, model_type, refresh).await?;
+    let models = provider.list_models(config, kind, refresh).await?;
 
     let mut filtered: Vec<ImageModel> = match capability {
         Some("edit") => models
@@ -47,13 +58,13 @@ pub async fn list(
 }
 
 pub async fn search(
-    client: &OpenRouterClient,
+    provider: &AnyProvider,
     config: &Config,
     query: &str,
-    model_type: &str,
+    kind: ModelKind,
     human: bool,
 ) -> Result<()> {
-    let models = get_models_by_type(client, config, model_type, false).await?;
+    let models = provider.list_models(config, kind, false).await?;
     let query_lower = query.to_lowercase();
 
     let results: Vec<ImageModel> = models
@@ -79,25 +90,31 @@ pub async fn search(
 }
 
 pub async fn info(
-    client: &OpenRouterClient,
+    provider: &AnyProvider,
     config: &Config,
     model_id: &str,
     human: bool,
 ) -> Result<()> {
-    // Try image models first, then VLM models
-    let mut all_models = get_image_models(client, config, false).await?;
-    let vlm = get_vlm_models(client, config, false)
-        .await
-        .unwrap_or_default();
-    all_models.extend(vlm);
-    let model = all_models
+    let model = provider
+        .list_models(config, ModelKind::All, false)
+        .await?
         .into_iter()
         .find(|m| m.id == model_id)
-        .ok_or_else(|| crate::errors::ImagineError::ModelNotFound(model_id.to_string()))?;
+        .ok_or_else(|| ImagineError::ModelNotFound(model_id.to_string()))?;
+
+    let Some(openrouter) = provider.openrouter() else {
+        // Local models: the catalogue entry is all there is.
+        if human {
+            print_models_table(std::slice::from_ref(&model));
+        } else {
+            output::print_json(&model);
+        }
+        return Ok(());
+    };
 
     // Fetch endpoint data for live performance metrics
     let slug = model.canonical_slug.as_deref().unwrap_or(&model.id);
-    let endpoints_data = client.fetch_model_endpoints(slug).await.ok();
+    let endpoints_data = openrouter.client.fetch_model_endpoints(slug).await.ok();
 
     let detail = build_model_detail(&model, endpoints_data.as_ref());
 
@@ -110,28 +127,24 @@ pub async fn info(
     Ok(())
 }
 
-pub async fn list_models_raw(
+/// OpenRouter catalogue from `GET /models`, cached for `models_ttl_hours`.
+/// Image models: `output_modalities=image`. Vision models: image input and
+/// text output, without image output.
+pub async fn catalogue(
     client: &OpenRouterClient,
     config: &Config,
-) -> Result<Vec<ImageModel>> {
-    get_image_models(client, config, false).await
-}
-
-async fn get_models_by_type(
-    client: &OpenRouterClient,
-    config: &Config,
-    model_type: &str,
+    kind: ModelKind,
     refresh: bool,
 ) -> Result<Vec<ImageModel>> {
-    match model_type {
-        "vlm" => get_vlm_models(client, config, refresh).await,
-        "all" => {
+    match kind {
+        ModelKind::Vision => get_vlm_models(client, config, refresh).await,
+        ModelKind::All => {
             let mut image = get_image_models(client, config, refresh).await?;
             let vlm = get_vlm_models(client, config, refresh).await?;
             image.extend(vlm);
             Ok(image)
         }
-        _ => get_image_models(client, config, refresh).await,
+        ModelKind::Image => get_image_models(client, config, refresh).await,
     }
 }
 
@@ -141,7 +154,8 @@ async fn get_image_models(
     refresh: bool,
 ) -> Result<Vec<ImageModel>> {
     if !refresh {
-        if let Some(cache) = ModelCache::load()? {
+        // A missing or unreadable cache is just a cache miss.
+        if let Ok(Some(cache)) = ModelCache::load() {
             if cache.is_valid() {
                 return Ok(cache.models);
             }
@@ -159,7 +173,7 @@ async fn get_vlm_models(
     refresh: bool,
 ) -> Result<Vec<ImageModel>> {
     if !refresh {
-        if let Some(cache) = ModelCache::load_vlm()? {
+        if let Ok(Some(cache)) = ModelCache::load_vlm() {
             if cache.is_valid() {
                 return Ok(cache.models);
             }

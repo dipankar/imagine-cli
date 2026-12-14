@@ -67,6 +67,26 @@ pub fn extract_image(response: &ChatCompletionResponse) -> Result<(String, Optio
     Ok((url, text))
 }
 
+/// Raw base64 of an image file (no `data:` prefix), as Ollama expects.
+/// Applies the same format validation as [`encode_image_to_base64`].
+pub fn encode_image_raw_base64(path: &Path) -> Result<String> {
+    let data_url = encode_image_to_base64(path)?;
+    Ok(data_url
+        .split_once(',')
+        .map(|(_, b64)| b64.to_string())
+        .unwrap_or(data_url))
+}
+
+/// File extension from an image's magic bytes (default `png`).
+pub fn extension_for_bytes(bytes: &[u8]) -> &'static str {
+    match bytes {
+        [0xFF, 0xD8, 0xFF, ..] => "jpg",
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "webp",
+        [b'G', b'I', b'F', b'8', ..] => "gif",
+        _ => "png",
+    }
+}
+
 /// File extension matching a `data:image/...;base64,` URL (default `png`).
 pub fn extension_for_data_url(data_url: &str) -> &'static str {
     let mime = data_url
@@ -109,6 +129,21 @@ mod tests {
         assert!(err.to_string().contains("I cannot do that"));
         let r = resp(serde_json::json!({"choices": []}));
         assert_eq!(extract_image(&r).unwrap_err().code(), "NO_IMAGE");
+    }
+
+    #[test]
+    fn extension_from_magic_bytes() {
+        assert_eq!(extension_for_bytes(&[0xFF, 0xD8, 0xFF, 0xE0]), "jpg");
+        assert_eq!(extension_for_bytes(b"RIFF\0\0\0\0WEBPVP8 "), "webp");
+        assert_eq!(extension_for_bytes(b"\x89PNG"), "png");
+    }
+
+    #[test]
+    fn raw_base64_has_no_data_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("x.png");
+        std::fs::write(&p, b"hi").unwrap();
+        assert_eq!(encode_image_raw_base64(&p).unwrap(), "aGk=");
     }
 
     #[test]
