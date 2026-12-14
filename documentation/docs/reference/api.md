@@ -15,7 +15,7 @@ Additional headers sent by `imagine`:
 | Header | Value |
 |--------|-------|
 | `Content-Type` | `application/json` |
-| `HTTP-Referer` | `https://github.com/dipankar/imagine-api` |
+| `HTTP-Referer` | `https://github.com/dipankar/imagine-cli` |
 | `X-Title` | `imagine-cli` |
 
 ## Base URL
@@ -81,7 +81,7 @@ These models generate images. Query live data with `imagine models list`.
 
 ## Available VLM Models
 
-Vision language models accept image input and produce text output. There are 138+ VLMs available on OpenRouter. Use `imagine models list --type vlm` to query the full list.
+Vision language models accept image input and produce text output. OpenRouter lists over a hundred of them (at the time of writing). Use `imagine models list --type vlm` to query the full list.
 
 Notable VLMs:
 

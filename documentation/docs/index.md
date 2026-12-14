@@ -12,7 +12,7 @@
 
 - **Agent-first** -- All output is JSON by default, designed for machine consumption. Use `--human` for formatted tables where supported.
 - **Cost-aware** -- Estimate costs before generating with `imagine cost`. Track spend with `imagine history stats` and `imagine credits`.
-- **Model-rich** -- Access 15+ image generation models (Gemini, FLUX, GPT-5, Seedream, Riverflow) and 138+ vision language models through a single CLI.
+- **Model-rich** -- Use the image generation models (Gemini, FLUX, GPT-5 Image, Seedream, Riverflow) and vision language models in OpenRouter's live catalogue through a single CLI.
 - **Integration-ready** -- Built-in MCP server for Claude Desktop and Claude Code. One-command skill installation for Claude Code agents.
 
 ---
@@ -21,8 +21,8 @@
 
 ```bash
 # Clone and build
-git clone https://github.com/dipankar/imagine-api.git
-cd imagine-api
+git clone https://github.com/dipankar/imagine-cli.git
+cd imagine-cli
 cargo build --release
 
 # Set your API key

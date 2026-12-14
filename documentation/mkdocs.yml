@@ -1,6 +1,7 @@
 site_name: imagine
 site_description: Give your AI agent the ability to see and create.
-site_url: https://imagine.dev
+repo_url: https://github.com/dipankar/imagine-cli
+repo_name: dipankar/imagine-cli
 
 theme:
   name: material

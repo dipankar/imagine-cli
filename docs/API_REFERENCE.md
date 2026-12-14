@@ -8,7 +8,7 @@ All requests include:
 ```
 Authorization: Bearer <OPENROUTER_API_KEY>
 Content-Type: application/json
-HTTP-Referer: https://github.com/dipankar/imagine-api
+HTTP-Referer: https://github.com/dipankar/imagine-cli
 X-Title: imagine-cli
 ```
 

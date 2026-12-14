@@ -7,8 +7,8 @@ This guide walks you through building `imagine`, setting up your API key, and ru
 `imagine` is written in Rust. You need [Rust](https://rustup.rs/) installed.
 
 ```bash
-git clone https://github.com/dipankar/imagine-api.git
-cd imagine-api
+git clone https://github.com/dipankar/imagine-cli.git
+cd imagine-cli
 cargo build --release
 ```
 

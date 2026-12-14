@@ -2,7 +2,11 @@
 name = "imagine-api"
 version = "0.1.0"
 edition = "2021"
-description = "Give your AI agent the ability to see and create. Powered by OpenRouter."
+description = "CLI and MCP server that lets AI agents generate, edit and analyze images via OpenRouter (unofficial)"
+authors = ["Dipankar Sarkar"]
+repository = "https://github.com/dipankar/imagine-cli"
+homepage = "https://github.com/dipankar/imagine-cli"
+readme = "README.md"
 license = "MIT"
 
 [[bin]]

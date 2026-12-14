@@ -19,7 +19,7 @@ impl OpenRouterClient {
         );
         headers.insert(
             "HTTP-Referer",
-            HeaderValue::from_static("https://github.com/dipankar/imagine-api"),
+            HeaderValue::from_static("https://github.com/dipankar/imagine-cli"),
         );
         headers.insert(
             "X-Title",

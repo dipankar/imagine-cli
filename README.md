@@ -5,11 +5,11 @@
 **Give your AI agent the ability to see and create.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Powered by OpenRouter](https://img.shields.io/badge/Powered%20by-OpenRouter-8B5CF6.svg)](https://openrouter.ai/)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
-[![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io/)
 
-A CLI toolkit for AI agents to generate, edit, and analyze images. Supports 15+ image generation models and 138+ vision models through [OpenRouter](https://openrouter.ai/).
+A CLI, MCP server and Claude Code skill that let AI agents generate, edit, and analyze images through [OpenRouter](https://openrouter.ai/). Model lists are fetched live from OpenRouter, so you can use any of its image generation models (Gemini, FLUX, GPT-5 Image, Seedream, Riverflow) and any of its vision-capable models.
+
+Unofficial. Not affiliated with or endorsed by OpenRouter. You need your own OpenRouter API key.
 
 ---
 
@@ -22,11 +22,16 @@ A CLI toolkit for AI agents to generate, edit, and analyze images. Supports 15+ 
 
 ## Install
 
+Requires a Rust toolchain ([rustup.rs](https://rustup.rs)). There are no prebuilt release binaries yet, so every method builds from source.
+
 ```bash
-# One-line install (tries release binary, falls back to source build)
+# With cargo
+cargo install --git https://github.com/dipankar/imagine-cli
+
+# Or with the install script (clones, builds, and copies `imagine` to ~/.local/bin)
 curl -fsSL https://raw.githubusercontent.com/dipankar/imagine-cli/main/install.sh | bash
 
-# Or manually from source
+# Or manually
 git clone https://github.com/dipankar/imagine-cli.git && cd imagine-cli
 cargo build --release && cp target/release/imagine ~/.local/bin/
 ```
@@ -89,11 +94,11 @@ All commands output JSON by default. Use `--human` for formatted tables.
 |---------|-------------|
 | **See** | |
 | `imagine describe` | Analyze/describe an image with a VLM |
-| `imagine models list --type vlm` | List 138+ vision language models |
+| `imagine models list --type vlm` | List vision language models available on OpenRouter |
 | **Create** | |
 | `imagine generate` | Generate an image from a text prompt |
 | `imagine edit` | Edit an existing image with AI |
-| `imagine models list` | List 15+ image generation models |
+| `imagine models list` | List image generation models available on OpenRouter |
 | **Plan** | |
 | `imagine cost <model>` | Estimate generation cost before committing |
 | `imagine credits` | Check remaining API credits |
@@ -171,7 +176,9 @@ max_history_entries = 1000
 
 ## Supported Models
 
-### Image Generation (15+)
+Models come from OpenRouter's live catalogue, so the set changes over time. At the time of writing these included:
+
+### Image Generation
 
 | Provider | Models |
 |----------|--------|
@@ -181,10 +188,14 @@ max_history_entries = 1000
 | ByteDance | Seedream 4.5 -- portraits, character consistency |
 | Sourceful | Riverflow V2 (pro, fast, standard) -- text rendering |
 
-### Vision/Analysis (138+)
+### Vision/Analysis
 
-Google Gemini, OpenAI GPT-5.4, xAI Grok, Mistral, Qwen, NVIDIA Nemotron, and many more. Run `imagine models list --type vlm` for the full list.
+Over a hundred vision-capable models at the time of writing, including Google Gemini, OpenAI GPT-5.4, xAI Grok, Mistral, Qwen, NVIDIA Nemotron, and many more. Run `imagine models list --type vlm` for the full list.
+
+## Documentation
+
+More detail lives in [`documentation/docs/`](documentation/docs/index.md) (command reference, MCP and skill integration, data types) and [`docs/`](docs/) (architecture and spec).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
