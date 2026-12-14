@@ -1,4 +1,4 @@
-use rmcp::model::{CallToolResult, Content};
+use rmcp::model::{CallToolResult, ContentBlock};
 
 pub async fn run_imagine_owned(args: &[String]) -> Result<CallToolResult, rmcp::ErrorData> {
     let exe = std::env::current_exe().map_err(|e| {
@@ -18,11 +18,11 @@ pub async fn run_imagine_owned(args: &[String]) -> Result<CallToolResult, rmcp::
 
     if output.status.success() {
         let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-        Ok(CallToolResult::success(vec![Content::text(stdout)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(stdout)]))
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr).to_string();
         let stdout = String::from_utf8_lossy(&output.stdout).to_string();
         let error_text = if stderr.is_empty() { stdout } else { stderr };
-        Ok(CallToolResult::error(vec![Content::text(error_text)]))
+        Ok(CallToolResult::error(vec![ContentBlock::text(error_text)]))
     }
 }
