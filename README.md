@@ -220,6 +220,12 @@ Over a hundred vision-capable models at the time of writing, including Google Ge
 
 More detail lives in [`documentation/docs/`](documentation/docs/index.md) (command reference, MCP and skill integration, data types) and [`docs/`](docs/) (architecture and spec).
 
+## Releasing
+
+Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading, bump the version in `Cargo.toml`, and merge that to `main`.
+Then tag the merge commit and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+The release workflow creates the GitHub Release with that `CHANGELOG.md` section as its notes, and fails if the section is missing.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
